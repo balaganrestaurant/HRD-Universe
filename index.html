@@ -955,7 +955,16 @@ details summary{cursor:pointer;color:var(--muted)}
 .pdrow.empty{opacity:.45;padding-block:2px}.pdrow.empty .pdd{font-weight:500}
 .pdl{display:flex;flex-wrap:wrap;gap:6px}
 .rtable td.pcol .pdl{flex-wrap:nowrap;gap:4px}.rtable td.pcol .pch{font-size:12px;padding:1px 6px;gap:4px}.rtable td.pcol .pch em{display:none}.rtable td.pcol .pch i{font-size:8.5px;padding:1px 3px}.rtable th.pcol,.rtable td.pcol{white-space:nowrap}
-.rtable tr.pcmrow>td{padding:0;white-space:normal}.rtable tr.pcmrow .pcmenu{position:sticky;left:0;max-width:calc(min(100vw,var(--drawer-w,760px)) - 40px);box-sizing:border-box}
+.rtable tr.pcmrow>td{padding:0;white-space:normal}
+#drawer.pside-on .rtable th.pcol,#drawer.pside-on .rtable td.pcol{display:none}
+#pside{position:fixed;z-index:22;overflow:hidden;pointer-events:none}
+#pside .psbox{position:absolute;left:0;right:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 50px rgba(5,10,25,.35);box-sizing:border-box}
+#pside .psr,#pside .psh{pointer-events:auto}#pside .psh{border-radius:12px 12px 0 0}#pside .psr:last-child{border-bottom:0}
+#pside .psv{position:absolute;inset:0;overflow:hidden}#pside .psi{position:relative;will-change:transform}
+#pside .psr{position:absolute;left:0;right:0;display:flex;align-items:center;padding:0 10px;border-bottom:1px solid var(--line);box-sizing:border-box}
+#pside .psr.alt{background:color-mix(in srgb,var(--ink) 3%,transparent)}#pside .psr.gap{background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+#pside .pdl{flex-wrap:nowrap;gap:5px}#pside .pch{font-size:12.5px;padding:2px 7px}#pside .pch em{display:none}
+#pside .psh{position:absolute;left:0;right:0;display:flex;align-items:center;padding:0 12px;background:var(--bc,var(--b0));color:var(--on-band);font:700 11px var(--body);letter-spacing:.06em;text-transform:uppercase;z-index:2}.rtable tr.pcmrow .pcmenu{position:sticky;left:0;max-width:calc(min(100vw,var(--drawer-w,760px)) - 40px);box-sizing:border-box}
 .pch{display:inline-flex;align-items:center;gap:5px;font:600 13px var(--mono);border-radius:7px;padding:2px 8px;border:1px solid}
 .pch i{font:700 9.5px var(--body);font-style:normal;text-transform:uppercase;letter-spacing:.04em;border-radius:4px;padding:1px 4px}
 .pch.i{border-color:color-mix(in srgb,#22C55E 55%,transparent);background:color-mix(in srgb,#22C55E 12%,transparent)}.pch.i i{background:#22C55E;color:#06290f}
@@ -3489,7 +3498,7 @@ function renderDrawer(){
   if(S.open&&(S.view==='overview'||S.view==='performance'||S.view==='compare'||S.view==='reports'))document.querySelectorAll('#main tr[data-act="open"]').forEach(r=>{if(r.dataset.key===S.open){r.classList.add('cur');r.scrollIntoView({block:'nearest'})}});
   const dr=$('#drawer'),sh=$('#shade');
   const p=S.open&&A&&A.people.find(x=>x.key===S.open);
-  if(!p||(S.view!=='overview'&&S.view!=='performance'&&S.view!=='schedules'&&S.view!=='compare'&&S.view!=='reports')){dr.hidden=true;sh.hidden=true;const cz=$('#cardset');if(cz){cz.hidden=true;cz.innerHTML=''}return}
+  if(!p||(S.view!=='overview'&&S.view!=='performance'&&S.view!=='schedules'&&S.view!=='compare'&&S.view!=='reports')){dr.hidden=true;sh.hidden=true;const cz=$('#cardset');if(cz){cz.hidden=true;cz.innerHTML=''}pSide();return}
   const L=LEVEL[p.level],s=p.sum,cfg=A.cfg;
   const R=personReport(p),tp=p.noSched?[1,2]:[1,13,2,3,5,6,7,9],more=R.stats.filter((x,j)=>j>0&&(j<14||(j>=18&&x[1]))&&!tp.includes(j));
   let h=`<div class="rmini"><div class="rmini-in"><b aria-hidden="true">${esc(p.name)}</b>${posBadge(posOf(p.name,p.role))}<button class="hbtn rmset${S.cardSet?' on':''}" data-act="cardset" aria-pressed="${!!S.cardSet}" title="${T('Settings')}" aria-label="${T('Settings')}">⚙</button><span class="rs" aria-hidden="true">${esc(R.sub)}</span></div></div><div class="rband"><div><h2>${esc(p.name)}${posBadge(posOf(p.name,p.role))}</h2><div class="rsub">${esc(R.sub)}</div><div class="rsub kbdhint">${T('← → previous or next person')}</div></div>${p.noSched?'':(()=>{const c=offCounts(p.rows),y=yearOffCounts(p.name,String(A.y),S.month),k=stKeys([c,y]);
@@ -3523,10 +3532,10 @@ function renderDrawer(){
       ${p.flags.map(f=>`<tr><td>${flagPill(f)}</td><td>${esc(f.d)}</td><td>${f.sev>=1?exControls(f,'drawer'):''}</td></tr>`).join('')}</tbody></table></div>`;
     /* the machine's punches of each date, beside that date's clock-in and clock-out (click one to choose its shift) */
     const PK=punchKit((p.P||[]).filter(x=>x.t>=A.m0+(A.from-2)*DAY&&x.t<A.m0+(A.to+1)*DAY),p),seenD=new Set();
-    h+=`<div class="rtable"><table><thead><tr>${['Date','Code','Scheduled','In','Out'].map(x=>'<th>'+T(x)+'</th>').join('')}<th class="pcol">${T('Machine punches')}</th><th>${T('Result')}</th><th class="n"><button class="hvbtn" data-act="hview" title="${T('Switch how the hours are shown: as clocked, or the shift hours with the minutes over or short')}">${hvShift()?T('Shift ±'):T('Hours')} ⇄</button></th><th class="n">${T('Late')}</th><th class="n">${T('OT')}</th><th class="n" title="${esc(T('Each shift starts at 100 and loses points for every minute late or left early, a missing punch or a different shift; a no-show scores 0'))}">${T('Points')}</th><th>${T('Notes')}</th></tr></thead><tbody>
+    h+=`<div class="rtable daytbl"><table><thead><tr>${['Date','Code','Scheduled','In','Out'].map(x=>'<th>'+T(x)+'</th>').join('')}<th class="pcol">${T('Machine punches')}</th><th>${T('Result')}</th><th class="n"><button class="hvbtn" data-act="hview" title="${T('Switch how the hours are shown: as clocked, or the shift hours with the minutes over or short')}">${hvShift()?T('Shift ±'):T('Hours')} ⇄</button></th><th class="n">${T('Late')}</th><th class="n">${T('OT')}</th><th class="n" title="${esc(T('Each shift starts at 100 and loses points for every minute late or left early, a missing punch or a different shift; a no-show scores 0'))}">${T('Points')}</th><th>${T('Notes')}</th></tr></thead><tbody>
       ${p.rows.map(r=>{const dd=Math.round((r.d0-A.m0)/DAY)+1,[lab,c]=rowLabel(r,cfg),x=t=>t==null?'—':hm(t)+(Math.floor(t/DAY)*DAY!==r.d0?` <span class="sub">${dlab(t)}</span>`:'');
         const dk=Math.floor(r.d0/DAY),fst=!seenD.has(dk);seenD.add(dk);const PL=fst?(PK.by.get(dk)||[]):[],pop=S.pchipAt==='tbl'&&PL.find(x=>S.pchip===x.t);
-        return `<tr${S.cardSet&&rsel().has(dd)?' class="editing"':''}><td class="d">${S.cardSet&&(r.start||r.cls==='unsched')?`<label class="rtick"><input type="checkbox" data-chg="rsel" data-d="${dd}"${rsel().has(dd)?' checked':''} aria-label="${esc(T('Tick this date')+' · '+dlab(r.d0))}"> ${dlab(r.d0)}</label>`:dlab(r.d0)}</td><td class="t">${esc(r.code)}</td><td class="t">${r.start?hm(r.start)+'–'+hm(r.end):'—'}</td><td class="t${r.exIn?' texc':r.offL>0?(r.isLate?' tlate':' tlate2'):''}" ${r.offL>0&&!r.exIn?`title="${esc(T('{m} min late',{m:r.offL}))}"`:''}>${x(inOf(r))}${r.exIn?` <small class="sub">${T('excused')}</small>`:''}</td><td class="t${r.exOut?' texc':r.offE>0?' tearly':''}" ${r.offE>0&&!r.exOut?`title="${esc(T('out {m} min early',{m:r.offE}))}"`:''}>${x(outOf(r))}${r.exOut?` <small class="sub">${T('excused')}</small>`:''}</td><td class="pcol">${PL.length?`<span class="pdl">${PL.map(PK.chip).join('')}</span>`:fst?`<span class="sub">—</span>`:''}</td><td>${pill(T(lab),c)}</td>
+        return `<tr${S.cardSet&&rsel().has(dd)?' class="editing"':''} data-dk="${dk}"><td class="d">${S.cardSet&&(r.start||r.cls==='unsched')?`<label class="rtick"><input type="checkbox" data-chg="rsel" data-d="${dd}"${rsel().has(dd)?' checked':''} aria-label="${esc(T('Tick this date')+' · '+dlab(r.d0))}"> ${dlab(r.d0)}</label>`:dlab(r.d0)}</td><td class="t">${esc(r.code)}</td><td class="t">${r.start?hm(r.start)+'–'+hm(r.end):'—'}</td><td class="t${r.exIn?' texc':r.offL>0?(r.isLate?' tlate':' tlate2'):''}" ${r.offL>0&&!r.exIn?`title="${esc(T('{m} min late',{m:r.offL}))}"`:''}>${x(inOf(r))}${r.exIn?` <small class="sub">${T('excused')}</small>`:''}</td><td class="t${r.exOut?' texc':r.offE>0?' tearly':''}" ${r.offE>0&&!r.exOut?`title="${esc(T('out {m} min early',{m:r.offE}))}"`:''}>${x(outOf(r))}${r.exOut?` <small class="sub">${T('excused')}</small>`:''}</td><td class="pcol">${PL.length?`<span class="pdl">${PL.map(PK.chip).join('')}</span>`:fst?`<span class="sub">—</span>`:''}</td><td>${pill(T(lab),c)}</td>
         <td class="n">${r.shiftDone?T('1 shift'):r.work?hrsCell(r)+(r.assumed?` <small class="sub" title="${T('Only one punch: counted as a full day')}">${T('assumed')}</small>`:''):r.noHrs?`<small class="sub" title="${T('Punch by mistake: no hours counted')}">${T('0 h · by mistake')}</small>`:''}</td><td class="n">${r.late?dur(r.late):''}</td><td class="n otc">${r.ot?dur(r.ot):''}${r.nb?` <small class="sub">${T('no break')}</small>`:''}</td><td class="n ptc">${r.pts==null?'':r.pts>=100?'<span class="sub">100</span>':`<b class="${r.pts<70?'pbad':'pmid'}" title="${esc([r.offL?T('{m} min late',{m:r.offL}):'',r.offE?T('out {m} min early',{m:r.offE}):'',r.noIn?T('no clock-in'):r.exIn?T('no clock-in (excused)'):'',r.noOut&&!r.running?T('no clock-out'):r.exOut?T('no clock-out (excused)'):'',r.cls==='swap'?T('different shift'):'',r.cls==='noshow'?T('no-show'):''].filter(Boolean).join(' · '))}">${r.pts}</b>`}</td><td class="sub">${esc(notesText(r))}</td></tr>${pop?`<tr class="pcmrow"><td colspan="12">${PK.menu(pop.t)}</td></tr>`:''}`}).join('')||`<tr><td colspan="12" class="empty">${T('No schedule for this person in the period checked.')}</td></tr>`}
       </tbody></table></div>`;
   }else{
@@ -3544,7 +3553,34 @@ function renderDrawer(){
   {const cz=$('#cardset');if(cz){if(S.cardSet){
       cz.setAttribute('style',dvar(p.dept));cz.innerHTML=`<div class="cshead"><b>⚙ ${T('Settings')} · ${esc(p.name)}</b><button class="btn small" data-act="cardset" aria-label="${T('Close the settings')}">×</button></div>`+cs+(p.noSched?'':rowsEditor(p));cz.hidden=false;cz.querySelectorAll('input[data-mixed]').forEach(i=>i.indeterminate=true)}
     else{cz.hidden=true;cz.innerHTML=''}}}
+  pSide();
 }
+/* on a wide screen the machine punches are a card of their own on the left of the employee card, each date level with its row
+   in the card and moving with it while scrolling; when there is no room beside the card they stay as a column inside the table */
+function pSide(){const dr=$('#drawer');let ps=$('#pside');
+  const tb=dr&&!dr.hidden?dr.querySelector('.rtable.daytbl:not(.rthead)>table'):null;
+  const off=()=>{if(ps)ps.hidden=true;if(dr)dr.classList.remove('pside-on')};
+  if(!tb||!tb.querySelector('td.pcol .pch')){off();return}
+  const R=dr.getBoundingClientRect(),cz=$('#cardset'),czR=cz&&!cz.hidden?cz.getBoundingClientRect():null,right=czR?czR.left-10:R.left-10,W=Math.min(330,right-14);
+  if(W<250){off();return}
+  if(!ps){ps=document.createElement('div');ps.id='pside';ps.innerHTML='<div class="psv"><div class="psi"></div></div><div class="psh"></div>';document.body.appendChild(ps);
+    ps.addEventListener('wheel',e=>{const d=$('#drawer');if(d){d.scrollTop+=e.deltaY;e.preventDefault()}},{passive:false});
+    window.addEventListener('resize',()=>pSide())}
+  dr.classList.add('pside-on');ps.hidden=false;ps.setAttribute('style',(dr.getAttribute('style')||'')+`;top:${Math.round(R.top)}px;height:${Math.round(R.height)}px;left:${Math.round(right-W)}px;width:${Math.round(W)}px`);
+  ps.querySelector('.psh').textContent=T('Machine punches');
+  const top0=R.top-dr.scrollTop,inner=ps.querySelector('.psi'),th0=tb.querySelector(':scope>thead');let h='',i=0,y0=th0?th0.getBoundingClientRect().top-top0:null,y1=0;
+  tb.querySelectorAll(':scope>tbody>tr').forEach(tr=>{const c=tr.querySelector('td.pcol'),b=tr.getBoundingClientRect();if(b.height<1)return;
+    if(y0==null)y0=b.top-top0;y1=b.bottom-top0;
+    h+=`<div class="psr${tr.classList.contains('pcmrow')?' gap':(i++%2?' alt':'')}" style="top:${Math.round(b.top-top0)}px;height:${Math.round(b.height)}px">${c?c.innerHTML:''}</div>`});
+  inner.innerHTML=`<div class="psbox" style="top:${Math.round(y0)}px;height:${Math.round(y1-y0)}px"></div>`+h;inner.style.height=dr.scrollHeight+'px';
+  if(!dr.__psync){dr.__psync=1;dr.addEventListener('scroll',()=>pSideScroll(),{passive:true})}
+  if(window.ResizeObserver){if(pSide.ro)pSide.ro.disconnect();pSide.ro=new ResizeObserver(()=>{cancelAnimationFrame(pSide.af);pSide.af=requestAnimationFrame(()=>pSide())});pSide.ro.observe(tb)}
+  pSideScroll()}
+function pSideScroll(){const dr=$('#drawer'),ps=$('#pside');if(!dr||!ps||ps.hidden)return;ps.querySelector('.psi').style.transform=`translateY(${-dr.scrollTop}px)`;
+  /* the heading sits level with the table's heading, and stays at the top like it once the table is scrolled up */
+  const R=dr.getBoundingClientRect(),dt=dr.querySelector('.rtable.daytbl:not(.rthead)'),cl=dt&&dt.parentElement.querySelector(':scope>.rtable.rthead thead'),th=dr.querySelector('.rtable.daytbl:not(.rthead)>table>thead'),hd=ps.querySelector('.psh');
+  const ref=(cl&&cl.getBoundingClientRect().height?cl:th);if(!ref){hd.hidden=true;return}const b=ref.getBoundingClientRect(),tb=dt.getBoundingClientRect();
+  hd.hidden=b.bottom<R.top||tb.bottom<R.top+b.height;hd.style.top=Math.round(b.top-R.top)+'px';hd.style.height=Math.round(b.height)+'px'}
 
 /* on a phone the schedule, the shift clock and the formation are three pages of this menu: swipe sideways, or tap their names */
 const mpNarrow=()=>window.matchMedia&&matchMedia('(max-width: 760px)').matches;
@@ -4424,7 +4460,7 @@ function markCur(){const dr=$('#drawer'),k=S.pcard?key(S.pcard.d+'|'+S.pcard.n):
   if(S.curScroll&&S.pcard&&S.view!=='schedules'){S.curScroll=false;const el=(S.pcard.src==='f'?m.querySelector('.formp .pl.iscur')||m.querySelector('.formp .iscur'):m.querySelector('.clockp .cname.iscur'))||m.querySelector('.iscur');
     if(el){const r=el.getBoundingClientRect();if(r.top<70||r.bottom>innerHeight-10)el.scrollIntoView({block:'center',behavior:'smooth'})}}else S.curScroll=false}
 setTimeout(()=>{const rd=renderDrawer,rp=renderPcard,sp=stepPcard;
-  renderDrawer=function(){const r=rd.apply(this,arguments);markCur();pcShift();stickHeads();return r};
+  renderDrawer=function(){const r=rd.apply(this,arguments);markCur();pcShift();stickHeads();pSide();return r};
   renderPcard=function(){if(S.pcard){S.psel={n:S.pcard.n,d:S.pcard.d};/* a small card opening closes the full card */if(S.open){S.open=null;S.rowSel=null;renderDrawer()}}const r=rp.apply(this,arguments);markCur();pcShift();return r};
   stepPcard=function(){S.curScroll=true;return sp.apply(this,arguments)};markCur();
   const rr=render;render=function(){const r=rr.apply(this,arguments);unclutter();fitTables();stickHeat();return r};unclutter();fitTables()},0);
