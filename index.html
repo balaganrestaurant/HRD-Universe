@@ -951,6 +951,14 @@ table.acc tr.tot td{border-top:2px solid var(--line)}
 table.acc th,table.acc td{padding:4px 10px}
 table.acc td.n{font-variant-numeric:tabular-nums}
 table.hist .picname{color:var(--accent);font-weight:700}
+.msgfab{position:fixed;top:66px;right:18px;z-index:30;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;cursor:pointer;border:1px solid rgba(231,200,116,.6);background:linear-gradient(#caa63f,#9c7826);color:#20160a;box-shadow:0 10px 24px rgba(0,0,0,.45)}
+.msgfab svg{width:26px;height:26px}.msgfab:hover{filter:brightness(1.1)}
+.fabbadge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#e5484d;color:#fff;font:700 11px/18px var(--body);text-align:center;box-shadow:0 0 0 2px var(--bg)}
+.msgmodal{position:fixed;inset:0;z-index:120;background:rgba(8,10,20,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);display:flex;align-items:flex-start;justify-content:center;padding:58px 16px}
+.msgwin{position:relative;width:min(560px,100%);max-height:calc(100vh - 92px);overflow:auto}
+.msgwin .panel{margin:0}
+.msgx{all:unset;position:absolute;top:12px;right:14px;z-index:3;cursor:pointer;font:400 22px/1 var(--body);color:#cdbf9f;padding:2px 7px;border-radius:8px}
+.msgx:hover{color:#fff;background:rgba(255,255,255,.08)}
 /* ---- Accounting menu: soft RPG look (scoped) ---- */
 .rpg{--rg:#e7c874;--rg2:#caa63f;--rpap:#efe6d1}
 .rpg .panel{border:1px solid color-mix(in srgb,var(--rg) 46%,transparent);border-radius:18px;color:var(--rpap);background:radial-gradient(140% 90% at 50% -10%,rgba(231,200,116,.10),transparent 60%),linear-gradient(160deg,#322a20,#241d17);box-shadow:0 14px 36px rgba(0,0,0,.42),inset 0 0 0 1px rgba(231,200,116,.16),inset 0 0 52px rgba(0,0,0,.30)}
@@ -1022,15 +1030,15 @@ details summary{cursor:pointer;color:var(--muted)}
 .rtable tr.pcmrow>td{padding:0;white-space:normal}
 #drawer.pside-on .rtable th.pcol,#drawer.pside-on .rtable td.pcol,#drawer.pcol-off .rtable th.pcol,#drawer.pcol-off .rtable td.pcol{display:none}
 #drawer.pside-on .pdet{display:none}
-#pside{position:fixed;z-index:22;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 50px rgba(5,10,25,.35);overflow:hidden}
-#pside .psh{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;height:38px;background:var(--bc,var(--b0));color:var(--on-band);font:700 11px var(--body);letter-spacing:.06em;text-transform:uppercase}
+#pside{position:fixed;z-index:22;overflow:hidden;pointer-events:none}
+#pside .psv{position:absolute;inset:0;overflow:hidden}#pside .psi{position:relative;will-change:transform}
+#pside .psbox{position:absolute;left:0;right:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 50px rgba(5,10,25,.35);box-sizing:border-box}
+#pside .psr,#pside .psh{pointer-events:auto}
+#pside .psr{position:absolute;left:0;right:0;display:flex;align-items:center;padding:0 10px;border-bottom:1px solid var(--line);box-sizing:border-box}#pside .psr:last-child{border-bottom:0}
+#pside .psr.alt{background:color-mix(in srgb,var(--ink) 3%,transparent)}#pside .psr.gap{background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+#pside .psh{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:var(--bc,var(--b0));color:var(--on-band);font:700 11px var(--body);letter-spacing:.06em;text-transform:uppercase;border-radius:12px 12px 0 0;z-index:2}
 #pside .psx{all:unset;cursor:pointer;font:400 20px/1 var(--body);padding:0 2px;color:var(--on-band);opacity:.85}#pside .psx:hover{opacity:1}
-#pside .psbody{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden}
-#pside .pdhint{display:none}
-#pside .pdays{margin:0;border:0;border-radius:0}
-#pside .pdrow{grid-template-columns:4em 1fr auto;gap:7px;padding:4px 10px}
-#pside .pdrow .pdd{font-size:12px}
-#pside .pdl{flex-wrap:wrap;gap:4px}#pside .pch{font-size:12px;padding:1px 6px}#pside .pch em{display:none}
+#pside .pdl{flex-wrap:nowrap;gap:5px}#pside .pch{font-size:12.5px;padding:2px 7px}#pside .pch em{display:none}
 #pside .pcmenu{position:static;max-width:none}.rtable tr.pcmrow .pcmenu{position:sticky;left:0;max-width:calc(min(100vw,var(--drawer-w,760px)) - 40px);box-sizing:border-box}
 .pch{display:inline-flex;align-items:center;gap:5px;font:600 13px var(--mono);border-radius:7px;padding:2px 8px;border:1px solid}
 .pch i{font:700 9.5px var(--body);font-style:normal;text-transform:uppercase;letter-spacing:.04em;border-radius:4px;padding:1px 4px}
@@ -3675,25 +3683,30 @@ function renderDrawer(){
 /* on a wide screen the machine punches are a card of their own on the left of the employee card, each date level with its row
    in the card and moving with it while scrolling; when there is no room beside the card they stay as a column inside the table */
 function pSide(){const dr=$('#drawer');let ps=$('#pside');
+  const tb=dr&&!dr.hidden?dr.querySelector('.rtable.daytbl:not(.rthead)>table'):null;
   const cz=$('#cardset'),clearCz=()=>{if(cz){cz.style.right='';cz.style.left='';cz.style.width=''}};
   const off=()=>{if(ps)ps.hidden=true;if(dr)dr.classList.remove('pside-on');clearCz()};
   if(dr)dr.classList.toggle('pcol-off',!!S.phide);
-  const p=S.open&&A&&A.people.find(x=>x.key===S.open);
-  const raw=(dr&&!dr.hidden&&p&&!p.noSched&&!S.phide)?(p.P||[]).filter(x=>x.t>=A.m0+(A.from-2)*DAY&&x.t<A.m0+(A.to+2)*DAY):null;
-  if(!raw||!raw.length){off();return}
+  if(!tb||S.phide||!tb.querySelector('td.pcol .pch')){off();return}
   const R=dr.getBoundingClientRect(),right=R.left-10,W=Math.min(330,right-14);
   if(W<250){off();return}
   const psLeft=Math.round(right-W);
   /* when the settings panel is open it moves to the left of the punches card, so the punches card stays beside the employee card */
   if(cz&&!cz.hidden){const czW=Math.min(400,psLeft-10-14);
     if(czW>=240){cz.style.right=Math.round(window.innerWidth-(psLeft-10))+'px';cz.style.left='auto';cz.style.width=czW+'px'}else clearCz()}
-  if(!ps){ps=document.createElement('div');ps.id='pside';document.body.appendChild(ps);if(!pSide.rz){pSide.rz=1;window.addEventListener('resize',()=>pSide())}}
-  dr.classList.add('pside-on');ps.hidden=false;
-  ps.setAttribute('style',(dr.getAttribute('style')||'')+`;top:${Math.round(R.top)}px;height:${Math.round(R.height)}px;left:${psLeft}px;width:${Math.round(W)}px`);
-  const sc=ps.querySelector('.psbody'),st=sc?sc.scrollTop:0;
-  ps.innerHTML=`<div class="psh"><span>${T('Machine punches')}</span><button class="psx" data-act="pside" title="${T('Hide the machine punches')}" aria-label="${T('Hide the machine punches')}">\u00d7</button></div><div class="psbody">${punchDays(raw,p,true)}</div>`;
-  const sc2=ps.querySelector('.psbody');if(sc2)sc2.scrollTop=st}
-function pSideScroll(){}
+  if(!ps){ps=document.createElement('div');ps.id='pside';ps.innerHTML='<div class="psv"><div class="psi"></div></div>';document.body.appendChild(ps);
+    ps.addEventListener('wheel',e=>{const d=$('#drawer');if(d){d.scrollTop+=e.deltaY;e.preventDefault()}},{passive:false});
+    if(!pSide.rz){pSide.rz=1;window.addEventListener('resize',()=>pSide())}}
+  dr.classList.add('pside-on');ps.hidden=false;ps.setAttribute('style',(dr.getAttribute('style')||'')+`;top:${Math.round(R.top)}px;height:${Math.round(R.height)}px;left:${psLeft}px;width:${Math.round(W)}px`);
+  const top0=R.top-dr.scrollTop,inner=ps.querySelector('.psi'),th0=tb.querySelector(':scope>thead'),hh=th0?th0.offsetHeight:30;let h='',i=0,y0=null,y1=0;
+  tb.querySelectorAll(':scope>tbody>tr').forEach(tr=>{const c=tr.querySelector('td.pcol'),b=tr.getBoundingClientRect();if(b.height<1)return;
+    if(y0==null)y0=b.top-top0-hh;y1=b.bottom-top0;
+    h+=`<div class="psr${tr.classList.contains('pcmrow')?' gap':(i++%2?' alt':'')}" style="top:${Math.round(b.top-top0)}px;height:${Math.round(b.height)}px">${c?c.innerHTML:''}</div>`});
+  inner.innerHTML=`<div class="psbox" style="top:${Math.round(y0)}px;height:${Math.round(y1-y0)}px"></div><div class="psh" style="top:${Math.round(y0)}px;height:${hh}px"><span>${T('Machine punches')}</span><button class="psx" data-act="pside" title="${T('Hide the machine punches')}" aria-label="${T('Hide the machine punches')}">×</button></div>`+h;inner.style.height=dr.scrollHeight+'px';
+  if(!dr.__psync){dr.__psync=1;dr.addEventListener('scroll',()=>pSideScroll(),{passive:true})}
+  if(window.ResizeObserver&&pSide.tb!==tb){if(pSide.ro)pSide.ro.disconnect();pSide.tb=tb;pSide.ro=new ResizeObserver(()=>{cancelAnimationFrame(pSide.af);pSide.af=requestAnimationFrame(()=>pSide())});pSide.ro.observe(tb)}
+  pSideScroll()}
+function pSideScroll(){const dr=$('#drawer'),ps=$('#pside');if(!dr||!ps||ps.hidden)return;ps.querySelector('.psi').style.transform=`translateY(${-dr.scrollTop}px)`}
 /* on a phone the schedule, the shift clock and the formation are three pages of this menu: swipe sideways, or tap their names */
 const mpNarrow=()=>window.matchMedia&&matchMedia('(max-width: 760px)').matches;
 {let was=null;window.addEventListener('resize',()=>{const n=mpNarrow();if(was===null)was=n;if(n!==was){was=n;if(S.view==='schedules')render()}})}
@@ -3723,7 +3736,7 @@ function mpGo(i,dir){const n=document.querySelectorAll('#main .mpage').length;if
 /* on a laptop: a sideways two-finger swipe on the trackpad over an open card goes to the next or previous person too */
 {let acc=0,last=0,cool=0;
   const scrollsX=(el,dx)=>{for(let n=el;n&&n!==document.body;n=n.parentElement){if(n.scrollWidth>n.clientWidth+2){const ox=getComputedStyle(n).overflowX;if(ox==='auto'||ox==='scroll'){if(dx>0&&n.scrollLeft+n.clientWidth<n.scrollWidth-2)return true;if(dx<0&&n.scrollLeft>2)return true}}}return false};
-  document.addEventListener('wheel',e=>{const el=e.target&&e.target.closest?e.target:null;if(!el)return;const inPc=el.closest('#pcardwrap')&&S.pcard,inDr=el.closest('#drawer')&&S.open&&!$('#drawer').hidden;if(!inPc&&!inDr)return;
+  document.addEventListener('wheel',e=>{const el=e.target&&e.target.closest?e.target:null;if(!el)return;const inPc=el.closest('#pcardwrap')&&S.pcard,inDr=false;/* employee card: no trackpad/wheel swipe to change person on PC */if(!inPc&&!inDr)return;
     if(Math.abs(e.deltaX)<Math.abs(e.deltaY)*1.5||scrollsX(el,e.deltaX))return;e.preventDefault();const now=Date.now();if(now-last>250)acc=0;last=now;if(now<cool)return;acc+=e.deltaX;
     if(Math.abs(acc)>110){const d=acc>0?1:-1;acc=0;cool=now+650;const c=inPc?$('#pcardwrap'):$('#drawer');if(inPc)stepPcard(d);else stepCard(d);if(c){c.classList.remove('slin-l','slin-r');void c.offsetWidth;c.classList.add(d>0?'slin-r':'slin-l')}}},{passive:false})}
 function viewSchedules0(){
@@ -4077,7 +4090,10 @@ function inboxPanel(){
     <div class="bd msgform"><textarea id="msgtext" maxlength="1000" rows="2" placeholder="${T('Write a message…')}"></textarea><button class="btn primary" data-act="msgsend">${T('Send')}</button></div></section>`;
 }
 function viewAccounting(){
-  return `<div class="rpg">`+inboxPanel()+(A.hasPunches?accPanel():`<div class="panel"><div class="empty">${T('The accounting report appears here once the attendance file and the schedules are in.')}</div></div>`)+`</div>`;
+  const unread=inboxUnread();
+  const fab=`<button class="msgfab" data-act="msgpop" title="${T('Messages')}" aria-label="${T('Messages')}">${MAIL_SVG}${unread>0?`<span class="fabbadge">${unread}</span>`:''}</button>`;
+  const modal=S.msgPop?`<div class="msgmodal" role="dialog" aria-modal="true"><div class="msgwin"><button class="msgx" data-act="msgpopclose" aria-label="${T('Close')}">\u00d7</button>${inboxPanel()}</div></div>`:'';
+  return `<div class="rpg">`+(A.hasPunches?accPanel():`<div class="panel"><div class="empty">${T('The accounting report appears here once the attendance file and the schedules are in.')}</div></div>`)+fab+modal+`</div>`;
 }
 function viewReports(){
   if(!A.hasPunches)return `<div class="panel"><div class="empty">${T('Reports appear here once the attendance file and the schedules are in.')}</div></div>`;
@@ -5299,6 +5315,8 @@ document.addEventListener('click',e=>{
   if(a==='rview'){S.rview=el.dataset.v;radarSvg.last=null;renderDrawer();return}
   if(a==='gattr'){S.gattr=S.gattr===el.dataset.v?'':el.dataset.v;renderDrawer();return}
   if(a==='radar'){S.radar=!S.radar;try{localStorage.setItem('radar',S.radar?'1':'')}catch(e){}renderDrawer();return}
+  if(a==='msgpop'){S.msgPop=true;render();return}
+  if(a==='msgpopclose'){S.msgPop=false;render();return}
   if(a==='msgsend'){const el2=$('#msgtext'),t=el2?(el2.value||'').trim():'';if(!t)return;const doc=clone((S.inbox||{}).roma||{items:[]});doc.items=(doc.items||[]).concat([{id:msgId(),from:S.me?S.me.n:'?',text:t.slice(0,1000),at:Date.now()}]);save('inbox/roma',doc);if(el2)el2.value='';toast(T('Message sent to Roma.'));return}
   if(a==='msgdel'){const id=el.dataset.id,doc=clone((S.inbox||{}).roma||{items:[]});doc.items=(doc.items||[]).filter(m=>m.id!==id);save('inbox/roma',doc);return}
   if(a==='react'){const id=el.dataset.id,e=el.dataset.e,doc=clone((S.inbox||{}).roma||{items:[]}),it=(doc.items||[]).find(m=>m.id===id);if(!it)return;it.react=Object.assign({},it.react);const by=(it.react[e]||[]).slice(),nm=S.me?S.me.n:'?',i=by.findIndex(n=>key(n)===key(nm));if(i>=0)by.splice(i,1);else by.push(nm);if(by.length)it.react[e]=by;else delete it.react[e];save('inbox/roma',doc);return}
@@ -5459,6 +5477,8 @@ document.addEventListener('input',e=>{if(e.target.dataset.inp==='q'){S.q=e.targe
 /* clicking a search box selects everything, so you can type a new search straight over it */
 document.addEventListener('click',e=>{const t=e.target;if(t&&t.matches&&t.matches('input[type=search]')&&t.value)setTimeout(()=>{try{t.select()}catch(_){}} ,0)});
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.matches&&d.matches('details.msg')){const id=d.dataset.mid,S0=S.msgOpen||(S.msgOpen=new Set());if(d.open)S0.add(id);else S0.delete(id)}},true);
+document.addEventListener('click',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('msgmodal')){S.msgPop=false;render()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.msgPop){S.msgPop=false;render()}});
 document.addEventListener('keydown',e=>{
   /* Enter on the Schedules page puts the clock and the field back to normal: no one chosen, no card open */
   if(e.key==='Enter'&&S.view==='schedules'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!S.authbox&&!S.imp){const t=e.target,tg0=t&&t.tagName;
