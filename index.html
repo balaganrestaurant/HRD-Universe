@@ -961,15 +961,17 @@ details summary{cursor:pointer;color:var(--muted)}
 .rtable td.pcol .pdl{flex-wrap:nowrap;gap:4px}.rtable td.pcol .pch{font-size:12px;padding:1px 6px;gap:4px}.rtable td.pcol .pch em{display:none}.rtable td.pcol .pch i{font-size:8.5px;padding:1px 3px}.rtable th.pcol,.rtable td.pcol{white-space:nowrap}
 .rtable tr.pcmrow>td{padding:0;white-space:normal}
 #drawer.pside-on .rtable th.pcol,#drawer.pside-on .rtable td.pcol,#drawer.pcol-off .rtable th.pcol,#drawer.pcol-off .rtable td.pcol{display:none}
-#pside .psh{justify-content:space-between}#pside .psx{all:unset;cursor:pointer;font:400 20px/1 var(--body);padding:0 2px;color:var(--on-band);opacity:.85}#pside .psx:hover{opacity:1}
-#pside{position:fixed;z-index:22;overflow:hidden;pointer-events:none}
-#pside .psbox{position:absolute;left:0;right:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 50px rgba(5,10,25,.35);box-sizing:border-box}
-#pside .psr,#pside .psh{pointer-events:auto}#pside .psh{border-radius:12px 12px 0 0}#pside .psr:last-child{border-bottom:0}
-#pside .psv{position:absolute;inset:0;overflow:hidden}#pside .psi{position:relative;will-change:transform}
-#pside .psr{position:absolute;left:0;right:0;display:flex;align-items:center;padding:0 10px;border-bottom:1px solid var(--line);box-sizing:border-box}
-#pside .psr.alt{background:color-mix(in srgb,var(--ink) 3%,transparent)}#pside .psr.gap{background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
-#pside .pdl{flex-wrap:nowrap;gap:5px}#pside .pch{font-size:12.5px;padding:2px 7px}#pside .pch em{display:none}
-#pside .psh{position:absolute;left:0;right:0;display:flex;align-items:center;padding:0 12px;background:var(--bc,var(--b0));color:var(--on-band);font:700 11px var(--body);letter-spacing:.06em;text-transform:uppercase;z-index:2}.rtable tr.pcmrow .pcmenu{position:sticky;left:0;max-width:calc(min(100vw,var(--drawer-w,760px)) - 40px);box-sizing:border-box}
+#drawer.pside-on .pdet{display:none}
+#pside{position:fixed;z-index:22;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 50px rgba(5,10,25,.35);overflow:hidden}
+#pside .psh{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;height:38px;background:var(--bc,var(--b0));color:var(--on-band);font:700 11px var(--body);letter-spacing:.06em;text-transform:uppercase}
+#pside .psx{all:unset;cursor:pointer;font:400 20px/1 var(--body);padding:0 2px;color:var(--on-band);opacity:.85}#pside .psx:hover{opacity:1}
+#pside .psbody{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden}
+#pside .pdhint{display:none}
+#pside .pdays{margin:0;border:0;border-radius:0}
+#pside .pdrow{grid-template-columns:4em 1fr auto;gap:7px;padding:4px 10px}
+#pside .pdrow .pdd{font-size:12px}
+#pside .pdl{flex-wrap:wrap;gap:4px}#pside .pch{font-size:12px;padding:1px 6px}#pside .pch em{display:none}
+#pside .pcmenu{position:static;max-width:none}.rtable tr.pcmrow .pcmenu{position:sticky;left:0;max-width:calc(min(100vw,var(--drawer-w,760px)) - 40px);box-sizing:border-box}
 .pch{display:inline-flex;align-items:center;gap:5px;font:600 13px var(--mono);border-radius:7px;padding:2px 8px;border:1px solid}
 .pch i{font:700 9.5px var(--body);font-style:normal;text-transform:uppercase;letter-spacing:.04em;border-radius:4px;padding:1px 4px}
 .pch.i{border-color:color-mix(in srgb,#22C55E 55%,transparent);background:color-mix(in srgb,#22C55E 12%,transparent)}.pch.i i{background:#22C55E;color:#06290f}
@@ -3439,8 +3441,9 @@ function punchKit(raw,p){const di=t=>Math.floor(t/DAY),by=new Map();raw.forEach(
       const tip=(x.s?T('Out'):T('In'))+' '+hm(x.t)+' · '+(UU.length?UU.map(v=>T(v.w==='in'?'used as clock-in of {d}':'used as clock-out of {d}',{d:dlab(v.r.d0)+' '+v.r.code})).join(' + '):T('not used'))+' · '+T('click to choose');
       return `<button class="pch ${x.s?'o':'i'}${u?' used u'+u.w:' unused'}${man?' man':''}${dup?' dup':''}${S.pchip===x.t?' sel':''}" data-act="pnch" data-v="${x.t}" title="${esc(tip)}"><i>${x.s?T('Out'):T('In')}</i>${hm(x.t)}${UU.map(v=>`<em>${v.w==='in'?'→':'←'}${esc(v.r.code)} ${new Date(v.r.d0).getUTCDate()}</em>`).join('')}${dup?'<b class="pdupw" title="'+esc(T('Used for two shifts'))+'">×2</b>':''}${man?'<b>✎</b>':''}</button>`};
   return {by,byShift,chip,menu,di}}
-function punchDays(raw,p){const K=punchKit(raw,p),by=K.by,menu=K.menu;
-  const ks=[...by.keys()],a=Math.min(...ks),b=Math.max(...ks);let h='';
+function punchDays(raw,p,useShift){const K=punchKit(raw,p),by=useShift?K.byShift:K.by,menu=K.menu;
+  const ks=[...by.keys()];if(!ks.length)return `<div class="pdays"></div>`;
+  const a=Math.min(...ks),b=Math.max(...ks);let h='';
   for(let k=a;k<=b;k++){const L=by.get(k)||[],t0=k*DAY,w=new Date(t0).getUTCDay(),we=w===0||w===6;
     const open=S.pchipAt!=='tbl'&&L.find(x=>S.pchip===x.t);
     h+=`<div class="pdrow${L.length?'':' empty'}${we?' we':''}"><span class="pdd">${dlab(t0)}</span><span class="pdl">${L.length?L.map(K.chip).join(''):`<span class="sub">${T('no punch')}</span>`}</span>${L.length?`<span class="pdn">${L.length}</span>`:''}</div>${open?menu(open.t):''}`}
@@ -3605,32 +3608,25 @@ function renderDrawer(){
 /* on a wide screen the machine punches are a card of their own on the left of the employee card, each date level with its row
    in the card and moving with it while scrolling; when there is no room beside the card they stay as a column inside the table */
 function pSide(){const dr=$('#drawer');let ps=$('#pside');
-  const tb=dr&&!dr.hidden?dr.querySelector('.rtable.daytbl:not(.rthead)>table'):null;
   const cz=$('#cardset'),clearCz=()=>{if(cz){cz.style.right='';cz.style.left='';cz.style.width=''}};
   const off=()=>{if(ps)ps.hidden=true;if(dr)dr.classList.remove('pside-on');clearCz()};
   if(dr)dr.classList.toggle('pcol-off',!!S.phide);
-  if(!tb||S.phide||!tb.querySelector('td.pcol .pch')){off();return}
+  const p=S.open&&A&&A.people.find(x=>x.key===S.open);
+  const raw=(dr&&!dr.hidden&&p&&!p.noSched&&!S.phide)?(p.P||[]).filter(x=>x.t>=A.m0+(A.from-2)*DAY&&x.t<A.m0+(A.to+2)*DAY):null;
+  if(!raw||!raw.length){off();return}
   const R=dr.getBoundingClientRect(),right=R.left-10,W=Math.min(330,right-14);
   if(W<250){off();return}
   const psLeft=Math.round(right-W);
   /* when the settings panel is open it moves to the left of the punches card, so the punches card stays beside the employee card */
   if(cz&&!cz.hidden){const czW=Math.min(400,psLeft-10-14);
     if(czW>=240){cz.style.right=Math.round(window.innerWidth-(psLeft-10))+'px';cz.style.left='auto';cz.style.width=czW+'px'}else clearCz()}
-  if(!ps){ps=document.createElement('div');ps.id='pside';ps.innerHTML='<div class="psv"><div class="psi"></div></div>';document.body.appendChild(ps);
-    ps.addEventListener('wheel',e=>{const d=$('#drawer');if(d){d.scrollTop+=e.deltaY;e.preventDefault()}},{passive:false});
-    window.addEventListener('resize',()=>pSide())}
-  dr.classList.add('pside-on');ps.hidden=false;ps.setAttribute('style',(dr.getAttribute('style')||'')+`;top:${Math.round(R.top)}px;height:${Math.round(R.height)}px;left:${psLeft}px;width:${Math.round(W)}px`);
-  const top0=R.top-dr.scrollTop,inner=ps.querySelector('.psi'),th0=tb.querySelector(':scope>thead'),hh=th0?th0.offsetHeight:30;let h='',i=0,y0=null,y1=0;
-  tb.querySelectorAll(':scope>tbody>tr').forEach(tr=>{const c=tr.querySelector('td.pcol'),b=tr.getBoundingClientRect();if(b.height<1)return;
-    if(y0==null)y0=b.top-top0-hh;y1=b.bottom-top0;
-    h+=`<div class="psr${tr.classList.contains('pcmrow')?' gap':(i++%2?' alt':'')}" style="top:${Math.round(b.top-top0)}px;height:${Math.round(b.height)}px">${c?c.innerHTML:''}</div>`});
-  /* the heading sits level with the table's heading and scrolls away with it */
-  inner.innerHTML=`<div class="psbox" style="top:${Math.round(y0)}px;height:${Math.round(y1-y0)}px"></div><div class="psh" style="top:${Math.round(y0)}px;height:${hh}px"><span>${T('Machine punches')}</span><button class="psx" data-act="pside" title="${T('Hide the machine punches')}" aria-label="${T('Hide the machine punches')}">×</button></div>`+h;inner.style.height=dr.scrollHeight+'px';
-  if(!dr.__psync){dr.__psync=1;dr.addEventListener('scroll',()=>pSideScroll(),{passive:true})}
-  if(window.ResizeObserver&&pSide.tb!==tb){if(pSide.ro)pSide.ro.disconnect();pSide.tb=tb;pSide.ro=new ResizeObserver(()=>{cancelAnimationFrame(pSide.af);pSide.af=requestAnimationFrame(()=>pSide())});pSide.ro.observe(tb)}
-  pSideScroll()}
-function pSideScroll(){const dr=$('#drawer'),ps=$('#pside');if(!dr||!ps||ps.hidden)return;ps.querySelector('.psi').style.transform=`translateY(${-dr.scrollTop}px)`}
-
+  if(!ps){ps=document.createElement('div');ps.id='pside';document.body.appendChild(ps);if(!pSide.rz){pSide.rz=1;window.addEventListener('resize',()=>pSide())}}
+  dr.classList.add('pside-on');ps.hidden=false;
+  ps.setAttribute('style',(dr.getAttribute('style')||'')+`;top:${Math.round(R.top)}px;height:${Math.round(R.height)}px;left:${psLeft}px;width:${Math.round(W)}px`);
+  const sc=ps.querySelector('.psbody'),st=sc?sc.scrollTop:0;
+  ps.innerHTML=`<div class="psh"><span>${T('Machine punches')}</span><button class="psx" data-act="pside" title="${T('Hide the machine punches')}" aria-label="${T('Hide the machine punches')}">\u00d7</button></div><div class="psbody">${punchDays(raw,p,true)}</div>`;
+  const sc2=ps.querySelector('.psbody');if(sc2)sc2.scrollTop=st}
+function pSideScroll(){}
 /* on a phone the schedule, the shift clock and the formation are three pages of this menu: swipe sideways, or tap their names */
 const mpNarrow=()=>window.matchMedia&&matchMedia('(max-width: 760px)').matches;
 {let was=null;window.addEventListener('resize',()=>{const n=mpNarrow();if(was===null)was=n;if(n!==was){was=n;if(S.view==='schedules')render()}})}
