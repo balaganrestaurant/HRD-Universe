@@ -2147,10 +2147,10 @@ function analyze(D){
     /* excused: a forgotten clock-in or clock-out is taken from the schedule; per date ('in', 'out', 'both'), or the earlier whole-month setting ('single', 'all') */
     {const xm=(D.excuse||{})[e.dept+'|'+e.name],xd=D.exday||{};for(const r of rows){const dv=xd[e.dept+'|'+e.name+'|'+(Math.round((r.d0-m0)/DAY)+1)]||'';
       const wIn=!!xm||dv==='in'||dv==='both',wOut=!!xm||dv==='out'||dv==='both',wNo=xm==='all'||dv==='both';if(!wIn&&!wOut)continue;
-      if(r.cls==='ok'&&!r.running){
+      if(r.cls==='ok'){
         if(r.noIn&&wIn){r.in=r.start;r.noIn=false;r.late=0;r.isLate=false;r.exIn=true}
-        if(r.noOut&&wOut){r.out=r.end;r.noOut=false;r.past=0;r.ot=0;r.exOut=true}
-        if(r.exIn||r.exOut){r.note=r.note.filter(n=>!(n.k==='noIn'&&r.exIn)&&!(n.k==='noOut'&&r.exOut));r.note.push({k:'excused',w:r.exIn&&r.exOut?'inout':r.exIn?'in':'out'})}}
+        if((r.noOut||r.running)&&wOut){r.out=r.end;r.noOut=false;r.running=false;r.past=0;r.ot=0;r.exOut=true}
+        if(r.exIn||r.exOut){r.note=r.note.filter(n=>!(n.k==='noIn'&&r.exIn)&&!((n.k==='noOut'||n.k==='running')&&r.exOut));r.note.push({k:'excused',w:r.exIn&&r.exOut?'inout':r.exIn?'in':'out'})}}
       else if(wNo&&r.cls==='noshow'){r.cls='ok';r.in=r.start;r.out=r.end;r.late=0;r.isLate=false;r.past=0;r.ot=0;r.exIn=r.exOut=true;r.note=r.note.filter(n=>n.k!=='noPunch');r.note.push({k:'excused',w:'inout'})}}}
     /* shifts worked without a break: the break time is added to the overtime */
     {const nbm=D.nobreak||{};for(const r of rows){if((r.cls==='ok'||r.cls==='unsched')&&nbm[e.dept+'|'+e.name+'|'+(Math.round((r.d0-m0)/DAY)+1)]){r.nb=true;r.note.push({k:'noBreak',m:cfg.nbMin==null?60:+cfg.nbMin})}}}
@@ -3424,6 +3424,8 @@ function punchKit(raw,p){const di=t=>Math.floor(t/DAY),by=new Map();raw.forEach(
   /* a punch can end up used by two shifts (for example a clock-in read for two dates): all its uses are kept, so one can be removed */
   const uses=new Map(),addU=(t,u)=>{if(!uses.has(t))uses.set(t,[]);uses.get(t).push(u)};
   rows.forEach(r=>{if(r.in!=null&&!r.exIn){use.set(r.in,{w:'in',r});addU(r.in,{w:'in',r})}if(r.out!=null&&!r.exOut){use.set(r.out,{w:'out',r});addU(r.out,{w:'out',r})}});
+  /* a second grouping for the card column: a used punch sits under the day of its shift (so a clock-out after midnight shows beside its shift), unused punches stay on their own day */
+  const byShift=new Map();raw.forEach(x=>{const u=uses.get(x.t),k=u&&u.length?di(u[0].r.d0):di(x.t);if(!byShift.has(k))byShift.set(k,[]);byShift.get(k).push(x)});byShift.forEach(a=>a.sort((m,n)=>m.t-n.t||m.s-n.s));
   const po=(S.nb[S.month]||{}).po||{},rk=r=>p.key+'|'+rowDay(r),rl=r=>`${dlab(r.d0)} ${esc(r.code)} ${hm(r.start)}–${hm(r.end)}`;
   const menu=t=>{const near=rows.filter(r=>t>=r.start-12*HR&&t<=r.end+14*HR);
     const U=uses.get(t)||[],offR=(p&&p.rows||[]).find(r=>(r.cls==='offwork'||r.cls==='off')&&Math.floor(r.d0/DAY)===Math.floor(t/DAY)),mm=Math.round(t/MIN),
@@ -3436,7 +3438,7 @@ function punchKit(raw,p){const di=t=>Math.floor(t/DAY),by=new Map();raw.forEach(
   const chip=x=>{const u=use.get(x.t),UU=uses.get(x.t)||[],dup=UU.length>1,man=UU.some(v=>v.r.manual);
       const tip=(x.s?T('Out'):T('In'))+' '+hm(x.t)+' · '+(UU.length?UU.map(v=>T(v.w==='in'?'used as clock-in of {d}':'used as clock-out of {d}',{d:dlab(v.r.d0)+' '+v.r.code})).join(' + '):T('not used'))+' · '+T('click to choose');
       return `<button class="pch ${x.s?'o':'i'}${u?' used u'+u.w:' unused'}${man?' man':''}${dup?' dup':''}${S.pchip===x.t?' sel':''}" data-act="pnch" data-v="${x.t}" title="${esc(tip)}"><i>${x.s?T('Out'):T('In')}</i>${hm(x.t)}${UU.map(v=>`<em>${v.w==='in'?'→':'←'}${esc(v.r.code)} ${new Date(v.r.d0).getUTCDate()}</em>`).join('')}${dup?'<b class="pdupw" title="'+esc(T('Used for two shifts'))+'">×2</b>':''}${man?'<b>✎</b>':''}</button>`};
-  return {by,chip,menu,di}}
+  return {by,byShift,chip,menu,di}}
 function punchDays(raw,p){const K=punchKit(raw,p),by=K.by,menu=K.menu;
   const ks=[...by.keys()],a=Math.min(...ks),b=Math.max(...ks);let h='';
   for(let k=a;k<=b;k++){const L=by.get(k)||[],t0=k*DAY,w=new Date(t0).getUTCDay(),we=w===0||w===6;
@@ -3576,10 +3578,10 @@ function renderDrawer(){
     if(p.flags.length)h+=`<div class="rtable rissues"><table><thead><tr><th>${T('Issue')}</th><th>${T('Detail')}</th><th>${T('Explained')}</th></tr></thead><tbody>
       ${p.flags.map(f=>`<tr><td>${flagPill(f)}</td><td>${esc(f.d)}</td><td>${f.sev>=1?exControls(f,'drawer'):''}</td></tr>`).join('')}</tbody></table></div>`;
     /* the machine's punches of each date, beside that date's clock-in and clock-out (click one to choose its shift) */
-    const PK=punchKit((p.P||[]).filter(x=>x.t>=A.m0+(A.from-2)*DAY&&x.t<A.m0+(A.to+1)*DAY),p),seenD=new Set();
+    const PK=punchKit((p.P||[]).filter(x=>x.t>=A.m0+(A.from-2)*DAY&&x.t<A.m0+(A.to+2)*DAY),p),seenD=new Set();
     h+=`<div class="rtable daytbl"><table><thead><tr>${['Date','Code','Scheduled','In','Out'].map(x=>'<th>'+T(x)+'</th>').join('')}<th class="pcol">${T('Machine punches')}</th><th>${T('Result')}</th><th class="n"><button class="hvbtn" data-act="hview" title="${T('Switch how the hours are shown: as clocked, or the shift hours with the minutes over or short')}">${hvShift()?T('Shift ±'):T('Hours')} ⇄</button></th><th class="n">${T('Late')}</th><th class="n">${T('OT')}</th><th class="n" title="${esc(T('Each shift starts at 100 and loses points for every minute late or left early, a missing punch or a different shift; a no-show scores 0'))}">${T('Points')}</th><th>${T('Notes')}</th></tr></thead><tbody>
       ${p.rows.map(r=>{const dd=Math.round((r.d0-A.m0)/DAY)+1,[lab,c]=rowLabel(r,cfg),x=t=>t==null?'—':hm(t)+(Math.floor(t/DAY)*DAY!==r.d0?` <span class="sub">${dlab(t)}</span>`:'');
-        const dk=Math.floor(r.d0/DAY),fst=!seenD.has(dk);seenD.add(dk);const PL=fst?(PK.by.get(dk)||[]):[],pop=S.pchipAt==='tbl'&&PL.find(x=>S.pchip===x.t);
+        const dk=Math.floor(r.d0/DAY),fst=!seenD.has(dk);seenD.add(dk);const PL=fst?(PK.byShift.get(dk)||[]):[],pop=S.pchipAt==='tbl'&&PL.find(x=>S.pchip===x.t);
         return `<tr${S.cardSet&&rsel().has(dd)?' class="editing"':''} data-dk="${dk}"><td class="d">${S.cardSet&&(r.start||r.cls==='unsched')?`<label class="rtick"><input type="checkbox" data-chg="rsel" data-d="${dd}"${rsel().has(dd)?' checked':''} aria-label="${esc(T('Tick this date')+' · '+dlab(r.d0))}"> ${dlab(r.d0)}</label>`:dlab(r.d0)}</td><td class="t">${esc(r.code)}</td><td class="t">${r.start?hm(r.start)+'–'+hm(r.end):'—'}</td><td class="t${r.exIn?' texc':r.offL>0?(r.isLate?' tlate':' tlate2'):''}" ${r.offL>0&&!r.exIn?`title="${esc(T('{m} min late',{m:r.offL}))}"`:''}>${x(inOf(r))}${r.exIn?` <small class="sub">${T('excused')}</small>`:''}</td><td class="t${r.exOut?' texc':r.offE>0?' tearly':''}" ${r.offE>0&&!r.exOut?`title="${esc(T('out {m} min early',{m:r.offE}))}"`:''}>${x(outOf(r))}${r.exOut?` <small class="sub">${T('excused')}</small>`:''}</td><td class="pcol">${PL.length?`<span class="pdl">${PL.map(PK.chip).join('')}</span>`:fst?`<span class="sub">—</span>`:''}</td><td>${pill(T(lab),c)}</td>
         <td class="n">${r.shiftDone?T('1 shift'):r.work?hrsCell(r)+(r.assumed?` <small class="sub" title="${T('Only one punch: counted as a full day')}">${T('assumed')}</small>`:''):r.noHrs?`<small class="sub" title="${T('Punch by mistake: no hours counted')}">${T('0 h · by mistake')}</small>`:''}</td><td class="n">${r.late?dur(r.late):''}</td><td class="n otc">${r.ot?dur(r.ot):''}${r.nb?` <small class="sub">${T('no break')}</small>`:''}</td><td class="n ptc">${r.pts==null?'':r.pts>=100?'<span class="sub">100</span>':`<b class="${r.pts<70?'pbad':'pmid'}" title="${esc([r.offL?T('{m} min late',{m:r.offL}):'',r.offE?T('out {m} min early',{m:r.offE}):'',r.noIn?T('no clock-in'):r.exIn?T('no clock-in (excused)'):'',r.noOut&&!r.running?T('no clock-out'):r.exOut?T('no clock-out (excused)'):'',r.cls==='swap'?T('different shift'):'',r.cls==='noshow'?T('no-show'):''].filter(Boolean).join(' · '))}">${r.pts}</b>`}</td><td class="sub">${esc(notesText(r))}</td></tr>${pop?`<tr class="pcmrow"><td colspan="12">${PK.menu(pop.t)}</td></tr>`:''}`}).join('')||`<tr><td colspan="12" class="empty">${T('No schedule for this person in the period checked.')}</td></tr>`}
       </tbody></table></div>`;
@@ -3592,7 +3594,7 @@ function renderDrawer(){
       ${p.shifts.map(x=>`<tr><td>${dlab(x.in!=null?x.in:x.out)}</td><td class="t">${x.in!=null?hm(x.in):'—'}</td><td class="t">${x.out!=null?hm(x.out)+(x.in!=null&&Math.floor(x.out/DAY)!==Math.floor(x.in/DAY)?` <span class="sub">${dlab(x.out)}</span>`:''):'—'}</td><td class="n">${x.in!=null&&x.out!=null?dur(Math.round((x.out-x.in)/MIN)):''}</td></tr>`).join('')}
       </tbody></table></div>`;
   }
-  const raw=(p.P||[]).filter(x=>x.t>=A.m0+(A.from-2)*DAY&&x.t<A.m0+(A.to+1)*DAY);
+  const raw=(p.P||[]).filter(x=>x.t>=A.m0+(A.from-2)*DAY&&x.t<A.m0+(A.to+2)*DAY);
   if(raw.length)h+=`<details class="pdet"${S.pdOpen?' open':''}><summary>${T('All {n} punches from the machine',{n:raw.length})}</summary>${punchDays(raw,p)}</details>`;
   dr.setAttribute('style',dvar(p.dept));dr.innerHTML=h+'</div>';dr.hidden=false;sh.hidden=false;radarAnim();
   {const cz=$('#cardset');if(cz){if(S.cardSet){
