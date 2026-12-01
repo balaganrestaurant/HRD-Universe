@@ -4040,7 +4040,7 @@ function viewReports(){
     <div class="bd"><div class="steps">
       <div><b>${T('PDF report')}</b><span class="sub">${T('Part 1 is the summary: the performance analysis, hours per person, what to ask each PIC, and every day. Part 2 is one page per person, with a contents page.')}</span><button class="btn primary" data-act="dlp"${S.dl?'':' disabled'}>${T('Download PDF')}</button></div>
       <div><b>${T('Excel workbook')}</b><span class="sub">${T('The same figures as sheets you can sort and filter: Summary, Performance, Day by day, To ask, and one sheet per person.')}</span><button class="btn primary" data-act="dlx"${S.dl?'':' disabled'}>${T('Download Excel')}</button></div>
-    </div>${S.dl?'':`<p class="sub">${T('Downloads aren’t available in this view.')}</p>`}</div></section>${accPanel()}`;
+    </div>${S.dl?'':`<p class="sub">${T('Downloads aren’t available in this view.')}</p>`}</div></section>`;
 }
 /* ---------- days off and leave: counted by kind (paid leave is never counted as hours worked) ---------- */
 const STK=c=>{const x=normCode(c).split(' ')[0];return x==='CUTI'||x==='AL'?'AL':x==='SAKIT'||x==='SICK'||x==='DC'?'DC':x==='OFF'||x==='OFFDAY'||x==='LIBUR'||x==='DO'?'DO':x};
