@@ -5419,6 +5419,8 @@ document.addEventListener('change',e=>{
   else if(c==='pic'){const cfg=clone(S.cfg);cfg.pics=cfg.pics||{};cfg.pics[el.dataset.dept]=el.value.trim();save('config/main',cfg)}
 });
 document.addEventListener('input',e=>{if(e.target.dataset.inp==='q'){S.q=e.target.value;render()}else if(e.target.dataset.inp==='dpq'){S.dpq=e.target.value;render()}});
+/* clicking a search box selects everything, so you can type a new search straight over it */
+document.addEventListener('click',e=>{const t=e.target;if(t&&t.matches&&t.matches('input[type=search]')&&t.value)setTimeout(()=>{try{t.select()}catch(_){}} ,0)});
 document.addEventListener('keydown',e=>{
   /* Enter on the Schedules page puts the clock and the field back to normal: no one chosen, no card open */
   if(e.key==='Enter'&&S.view==='schedules'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!S.authbox&&!S.imp){const t=e.target,tg0=t&&t.tagName;
