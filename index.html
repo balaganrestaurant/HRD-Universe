@@ -98,6 +98,14 @@ html.bd{background:#0a1430}
 .msgform{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}.msgform textarea{flex:1;min-width:220px;resize:vertical;font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 .msglist{display:flex;flex-direction:column;gap:8px}.msg{border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:color-mix(in srgb,var(--surface) 80%,transparent)}
 .msghd{display:flex;align-items:center;gap:10px;margin-bottom:3px}.msghd .sub{margin-right:auto}.msgtx{white-space:pre-wrap;line-height:1.5}
+details.msg{max-width:80%;align-self:flex-start}
+details.msg>summary{list-style:none;cursor:pointer;outline:none;margin:0}
+details.msg>summary::-webkit-details-marker{display:none}
+details.msg .msgchev{margin-left:8px;color:var(--muted);transition:transform .15s}
+details.msg[open]>summary .msgchev{transform:rotate(180deg)}
+details.msg .msgbody{margin-top:7px}
+details.msg:not([open])>summary .msghd,details.msg>summary{margin-bottom:0}
+.msgfoot{margin-top:7px}
 .msg{max-width:80%;align-self:flex-start}.msg.mine{align-self:flex-end;background:color-mix(in srgb,var(--accent) 16%,var(--surface));border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
 .msglist{align-items:flex-start}
 .rrow{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
@@ -943,6 +951,35 @@ table.acc tr.tot td{border-top:2px solid var(--line)}
 table.acc th,table.acc td{padding:4px 10px}
 table.acc td.n{font-variant-numeric:tabular-nums}
 table.hist .picname{color:var(--accent);font-weight:700}
+/* ---- Accounting menu: soft RPG look (scoped) ---- */
+.rpg{--rg:#e7c874;--rg2:#caa63f;--rpap:#efe6d1}
+.rpg .panel{border:1px solid color-mix(in srgb,var(--rg) 46%,transparent);border-radius:18px;color:var(--rpap);background:radial-gradient(140% 90% at 50% -10%,rgba(231,200,116,.10),transparent 60%),linear-gradient(160deg,#322a20,#241d17);box-shadow:0 14px 36px rgba(0,0,0,.42),inset 0 0 0 1px rgba(231,200,116,.16),inset 0 0 52px rgba(0,0,0,.30)}
+.rpg .panel+.panel{margin-top:16px}
+.rpg .panel>.hd{border-bottom:1px solid rgba(231,200,116,.22)}
+.rpg .panel .hd h2{font-family:var(--display,'Iowan Old Style',Georgia,serif);color:var(--rg);letter-spacing:.4px;text-shadow:0 1px 0 rgba(0,0,0,.45)}
+.rpg .sub,.rpg .empty{color:#cdbf9f}
+.rpg .mailic{color:var(--rg)}
+.rpg .btn{border-radius:11px;border:1px solid rgba(231,200,116,.45);background:linear-gradient(#3b3126,#2b231b);color:var(--rpap)}
+.rpg .btn:hover{filter:brightness(1.1)}
+.rpg .btn.primary{border-color:var(--rg);background:linear-gradient(var(--rg2),#9c7826);color:#20160a;font-weight:700;text-shadow:0 1px 0 rgba(255,255,255,.2)}
+.rpg .msgform textarea{background:rgba(28,22,16,.72);border:1px solid rgba(231,200,116,.38);color:var(--rpap);border-radius:12px}
+.rpg details.msg{border:1px solid rgba(231,200,116,.32);border-radius:13px;background:linear-gradient(160deg,rgba(62,51,39,.55),rgba(42,34,26,.55))}
+.rpg details.msg.mine{border-color:rgba(231,200,116,.5);background:linear-gradient(160deg,rgba(120,94,44,.42),rgba(86,67,32,.42))}
+.rpg details.msg .msghd b{color:var(--rg)}
+.rpg details.msg .msgchev{color:#cdbf9f}
+.rpg .msgtx{color:var(--rpap)}
+.rpg .rchip.has{border-color:rgba(231,200,116,.4);background:rgba(28,22,16,.5)}
+.rpg .rchip.on{border-color:var(--rg);background:rgba(231,200,116,.2)}
+.rpg .rchip span{color:#cdbf9f}
+.rpg .posb{filter:saturate(.85) brightness(1.02)}
+.rpg table.acc th{color:#dcc99c;border-bottom:1px solid rgba(231,200,116,.42)}
+.rpg table.acc td{color:#eadfc8}
+.rpg table.acc tbody tr:not(.tot) td{border-bottom:1px solid rgba(231,200,116,.16)}
+.rpg table.acc tbody tr:nth-of-type(even):not(.tot) td{background:rgba(231,200,116,.06)}
+.rpg table.acc tbody tr:not(.tot):hover td{background:rgba(231,200,116,.15)}
+.rpg table.acc tr.tot td{border-top:2px solid rgba(231,200,116,.5);color:#f3ead2;background:rgba(231,200,116,.05)}
+.rpg .pill{filter:saturate(.9)}
+@media (prefers-reduced-motion:no-preference){.rpg .panel{transition:box-shadow .3s}}
 table.acc tbody tr:not(.tot) td{border-bottom:1px solid color-mix(in srgb,var(--line) 90%,var(--ink))}
 table.acc tbody tr:nth-of-type(even):not(.tot) td{background:color-mix(in srgb,var(--ink) 5%,transparent)}
 table.acc tbody tr:not(.tot):hover td{background:color-mix(in srgb,var(--accent) 15%,transparent)}
@@ -4031,17 +4068,16 @@ function viewPerformance(){
     </tbody></table></div><div class="bd sub">${esc(D.note)}</div></section>`;
 }
 function inboxPanel(){
-  const L=inboxItems().slice().reverse(),me=S.me?key(S.me.n):'',admin=!!(S.me&&S.me.role==='admin'),
+  const L=inboxItems().slice().reverse(),me=S.me?key(S.me.n):'',admin=!!(S.me&&S.me.role==='admin'),open=S.msgOpen||(S.msgOpen=new Set()),
     fmt=t=>{const d=new Date(t);return d.getDate()+' '+MONS[LANG][d.getMonth()]+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
   inboxMarkSeen();
-  return `<section class="panel inbox"><div class="hd"><div><h2><span class="mailic">${MAIL_SVG}</span> ${T('Messages')}</h2>
-    <div class="sub">${T('A private conversation between the owner and the accounting (Roma) account. Messages sync across devices.')}</div></div></div>
+  return `<section class="panel inbox"><div class="hd"><div><h2><span class="mailic">${MAIL_SVG}</span> ${T('Messages')}</h2></div></div>
     <div class="bd msglist">${L.length?L.map(m=>{const mine=key(m.from||'')===me,del=mine||admin;
-      return `<div class="msg${mine?' mine':''}"><div class="msghd"><b>${esc(m.from||'?')}</b><span class="sub">${fmt(m.at)}</span>${del?`<button class="btn small" data-act="msgdel" data-id="${esc(m.id)}">${T('Delete')}</button>`:''}</div><div class="msgtx">${esc(m.text||'')}</div><div class="rrow">${REACTS.map(e=>{const by=(m.react&&m.react[e])||[],mineR=by.some(n=>key(n)===me);return `<button class="rchip${mineR?' on':''}${by.length?' has':''}" data-act="react" data-id="${esc(m.id)}" data-e="${e}" aria-pressed="${mineR}">${e}${by.length?`<span>${by.length}</span>`:''}</button>`}).join('')}</div></div>`}).join(''):`<div class="empty">${T('No messages yet.')}</div>`}</div>
+      return `<details class="msg${mine?' mine':''}" data-mid="${esc(m.id)}"${open.has(m.id)?' open':''}><summary class="msghd"><b>${esc(m.from||'?')}</b><span class="sub">${fmt(m.at)}</span><span class="msgchev">\u25be</span></summary><div class="msgbody"><div class="msgtx">${esc(m.text||'')}</div><div class="rrow">${REACTS.map(e=>{const by=(m.react&&m.react[e])||[],mineR=by.some(n=>key(n)===me);return `<button class="rchip${mineR?' on':''}${by.length?' has':''}" data-act="react" data-id="${esc(m.id)}" data-e="${e}" aria-pressed="${mineR}">${e}${by.length?`<span>${by.length}</span>`:''}</button>`}).join('')}</div>${del?`<div class="msgfoot"><button class="btn small" data-act="msgdel" data-id="${esc(m.id)}">${T('Delete')}</button></div>`:''}</div></details>`}).join(''):`<div class="empty">${T('No messages yet.')}</div>`}</div>
     <div class="bd msgform"><textarea id="msgtext" maxlength="1000" rows="2" placeholder="${T('Write a message…')}"></textarea><button class="btn primary" data-act="msgsend">${T('Send')}</button></div></section>`;
 }
 function viewAccounting(){
-  return inboxPanel()+(A.hasPunches?accPanel():`<div class="panel"><div class="empty">${T('The accounting report appears here once the attendance file and the schedules are in.')}</div></div>`);
+  return `<div class="rpg">`+inboxPanel()+(A.hasPunches?accPanel():`<div class="panel"><div class="empty">${T('The accounting report appears here once the attendance file and the schedules are in.')}</div></div>`)+`</div>`;
 }
 function viewReports(){
   if(!A.hasPunches)return `<div class="panel"><div class="empty">${T('Reports appear here once the attendance file and the schedules are in.')}</div></div>`;
@@ -5422,6 +5458,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('input',e=>{if(e.target.dataset.inp==='q'){S.q=e.target.value;render()}else if(e.target.dataset.inp==='dpq'){S.dpq=e.target.value;render()}});
 /* clicking a search box selects everything, so you can type a new search straight over it */
 document.addEventListener('click',e=>{const t=e.target;if(t&&t.matches&&t.matches('input[type=search]')&&t.value)setTimeout(()=>{try{t.select()}catch(_){}} ,0)});
+document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.matches&&d.matches('details.msg')){const id=d.dataset.mid,S0=S.msgOpen||(S.msgOpen=new Set());if(d.open)S0.add(id);else S0.delete(id)}},true);
 document.addEventListener('keydown',e=>{
   /* Enter on the Schedules page puts the clock and the field back to normal: no one chosen, no card open */
   if(e.key==='Enter'&&S.view==='schedules'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!S.authbox&&!S.imp){const t=e.target,tg0=t&&t.tagName;
