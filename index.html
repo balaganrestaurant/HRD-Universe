@@ -3730,7 +3730,7 @@ function cardImageBlob(p){return new Promise(resolve=>{
   cv.toBlob(b=>resolve(b),'image/png');
 })}
 async function waSendImg(p){const txt=waText(p),n=waNum(p);
-  let canF=false;try{canF=!!(navigator.canShare&&navigator.canShare({files:[new File([new Uint8Array([137,80,78,71])],'x.png',{type:'image/png'})]}))}catch(e){}
+  let canF=false;try{const mob=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||((navigator.maxTouchPoints||0)>1&&matchMedia('(pointer:coarse)').matches);canF=!!(mob&&navigator.canShare&&navigator.canShare({files:[new File([new Uint8Array([137,80,78,71])],'x.png',{type:'image/png'})]}))}catch(e){}
   let win=null;if(!canF&&n){try{win=window.open('https://wa.me/'+n+'?text='+encodeURIComponent(txt),'_blank')}catch(e){}}
   let blob;try{blob=await cardImageBlob(p)}catch(e){blob=null}if(!blob){toast(T('Could not make the image.'));if(win){try{win.close()}catch(e){}}return}
   const nm=(fileBase()+'_'+(String(p.name).replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'')||'card')+'.png'),file=new File([blob],nm,{type:'image/png'});
