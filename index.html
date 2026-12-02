@@ -950,6 +950,10 @@ table.acc tr.tot td{border-top:2px solid var(--line)}
 /* accounting report: compact rows, clear dividers between people, aligned figures for easy tracking */
 table.acc th,table.acc td{padding:4px 10px}
 table.acc td.n{font-variant-numeric:tabular-nums}
+.rpg table.acc th,.rpg table.acc td{padding:2px 9px}
+.rpg table.acc tbody td b{font-size:13px}
+.rpg table.acc .posb{display:inline-block;margin:0 0 0 6px;line-height:1.25;padding:0 6px;font-size:8.5px;vertical-align:middle}
+.rpg table.acc thead th{position:sticky;top:0;z-index:6;background:#241d17;-webkit-backdrop-filter:none;backdrop-filter:none}
 table.hist .picname{color:var(--accent);font-weight:700}
 .msgfab{position:fixed;top:66px;right:18px;z-index:30;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;cursor:pointer;border:1px solid rgba(231,200,116,.6);background:linear-gradient(#caa63f,#9c7826);color:#20160a;box-shadow:0 10px 24px rgba(0,0,0,.45)}
 .msgfab svg{width:26px;height:26px}.msgfab:hover{filter:brightness(1.1)}
@@ -3558,7 +3562,7 @@ function monthRun(m){const sig=[S.punch[m],S.sched,S.cfg,S.nb[m]],c=HIST[m];if(c
 function personHistory(p){const ms=Object.keys(S.punch).filter(m=>(S.punch[m].people||[]).length).sort(),out=[];
   for(const m of ms){let x=null,ax=null;
     if(m===S.month&&A){x=p}else{const R=monthRun(m);if(!R)continue;x=R.people.find(y=>!y.noSched&&y.dept===p.dept&&key(y.name)===key(p.name))||R.people.find(y=>!y.noSched&&key(y.name)===key(p.name))}
-    if(!x||!x.sum||!x.sum.shifts)continue;ax=radarOf(x);out.push({m,ax,shifts:x.sum.shifts,avg:axAvg(ax),cur:m===S.month})}
+    if(!x||!x.sum||!x.sum.shifts)continue;if(m!==S.month&&((x.sum.ontime||0)+(x.sum.late||0))<3)continue;ax=radarOf(x);out.push({m,ax,shifts:x.sum.shifts,avg:axAvg(ax),cur:m===S.month})}
   return out}
 const axAvg=ax=>{const v=ax.filter(a=>a.v!=null);return v.length?Math.round(v.reduce((t,a)=>t+a.v,0)/v.length):null};
 /* all months together: each attribute is the average of the monthly scores, weighted by the shifts of each month */
@@ -3625,7 +3629,7 @@ function renderDrawer(){
   if(S.open&&(S.view==='overview'||S.view==='performance'||S.view==='compare'||S.view==='reports'||S.view==='accounting'))document.querySelectorAll('#main tr[data-act="open"]').forEach(r=>{if(r.dataset.key===S.open){r.classList.add('cur');r.scrollIntoView({block:'nearest'})}});
   const dr=$('#drawer'),sh=$('#shade');
   const p=S.open&&A&&A.people.find(x=>x.key===S.open);
-  if(!p||(S.view!=='overview'&&S.view!=='performance'&&S.view!=='schedules'&&S.view!=='compare'&&S.view!=='reports')){dr.hidden=true;sh.hidden=true;const cz=$('#cardset');if(cz){cz.hidden=true;cz.innerHTML=''}pSide();return}
+  if(!p||(S.view!=='overview'&&S.view!=='performance'&&S.view!=='schedules'&&S.view!=='compare'&&S.view!=='reports'&&S.view!=='accounting')){dr.hidden=true;sh.hidden=true;const cz=$('#cardset');if(cz){cz.hidden=true;cz.innerHTML=''}pSide();return}
   const L=LEVEL[p.level],s=p.sum,cfg=A.cfg;
   const R=personReport(p),tp=p.noSched?[1,2]:[1,13,2,3,5,6,7,9],more=R.stats.filter((x,j)=>j>0&&(j<14||(j>=18&&x[1]))&&!tp.includes(j));
   let h=`<div class="rmini"><div class="rmini-in"><b aria-hidden="true">${esc(p.name)}</b>${posBadge(posOf(p.name,p.role))}<button class="hbtn rmpun${S.phide?'':' on'}" data-act="pside" aria-pressed="${!S.phide}" title="${T('Show or hide the machine punches beside the dates')}" aria-label="${T('Punches')}">⏱</button>${canSetup()?`<button class="hbtn rmset${S.cardSet?' on':''}" data-act="cardset" aria-pressed="${!!S.cardSet}" title="${T('Settings')}" aria-label="${T('Settings')}">⚙</button>`:''}<span class="rs" aria-hidden="true">${esc(R.sub)}</span></div></div><div class="rband"><div><h2>${esc(p.name)}${posBadge(posOf(p.name,p.role))}</h2><div class="rsub">${esc(R.sub)}</div><div class="rsub kbdhint">${T('← → previous or next person')}</div></div>${p.noSched?'':(()=>{const c=offCounts(p.rows),y=yearOffCounts(p.name,String(A.y),S.month),k=stKeys([c,y]);
