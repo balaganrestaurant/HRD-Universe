@@ -3655,46 +3655,54 @@ async function waSendPdf(p){const r=downloadPDF(p,true);if(!r||!r.blob)return;
   await offer(r.name,r.blob);toast(T('PDF saved. Attach it in the WhatsApp chat that opens.'));const n=waNum(p);if(n)window.open('https://wa.me/'+n+'?text='+encodeURIComponent(txt),'_blank')}
 /* render the full card (summary + day table with machine punches) to a PNG, for sending as a picture on WhatsApp */
 function cardImageBlob(p){return new Promise(resolve=>{
-  const cfg=A.cfg,DPR=2,pad=22,rowH=26,W=968;
+  const cfg=A.cfg,DPR=2,pad=24,rowH=25,W=980,s=p.sum;
   const PK=punchKit((p.P||[]).filter(x=>x.t>=A.m0+(A.from-2)*DAY&&x.t<A.m0+(A.to+2)*DAY),p),seen=new Set();
-  const rows=(p.rows||[]).map(r=>{const dk=Math.floor(r.d0/DAY),fst=!seen.has(dk);seen.add(dk);
+  const drows=(p.rows||[]).map(r=>{const dk=Math.floor(r.d0/DAY),fst=!seen.has(dk);seen.add(dk);
     const pls=fst?(PK.byShift.get(dk)||[]):[],lab=rowLabel(r,cfg);
-    const pun=pls.map(x=>(x.s?'P ':'M ')+hm(x.t)).join('   ');
-    return {r,lab:T(lab[0]),col:lab[1],pun}});
+    return {r,lab:T(lab[0]),col:lab[1],pun:pls.map(x=>(x.s?'P ':'M ')+hm(x.t)).join('   ')}});
   const cols=[{t:T('Date'),w:66,k:'d'},{t:T('Code'),w:48,k:'c'},{t:T('Scheduled'),w:104,k:'s'},{t:T('In'),w:54,k:'i'},{t:T('Out'),w:54,k:'o'},{t:T('Machine punches'),w:190,k:'p'},{t:T('Result'),w:116,k:'r'},{t:T('Hours'),w:66,k:'h',n:1},{t:T('Late'),w:58,k:'l',n:1},{t:T('OT'),w:50,k:'t',n:1},{t:T('Points'),w:46,k:'q',n:1}];
   const COL={green:'#2bd36b',red:'#ff6b6b',amber:'#f6a429',blue:'#5aa6ff',purple:'#b98cff',grey:'#9aa6bd'};
-  const headH=118,statH=40,thH=30,H=headH+statH+thH+rows.length*rowH+30;
+  const bandH=78,midH=214,thH=28,H=bandH+midH+thH+drows.length*rowH+34;
   const cv=document.createElement('canvas');cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
   const g=cv.getContext('2d');g.scale(DPR,DPR);g.textBaseline='middle';
   g.fillStyle='#0e1422';g.fillRect(0,0,W,H);
-  g.fillStyle='#e4602a';g.fillRect(0,0,W,6);
-  const clip=(s,w)=>{s=String(s==null?'':s);if(g.measureText(s).width<=w)return s;while(s.length&&g.measureText(s+'…').width>w)s=s.slice(0,-1);return s+'…'};
-  // header
-  g.fillStyle='#9aa6bd';g.font='600 12px system-ui,Arial';g.fillText('BALAGAN HRD',pad,24);
-  g.fillStyle='#f3f6ff';g.font='700 22px system-ui,Arial';g.fillText(clip(p.name,W-260),pad,48);
-  if(p.perf){const bx=W-pad-150,g0=p.perf;g.fillStyle='rgba(255,255,255,.08)';g.fillRect(bx,30,150,30);g.fillStyle='#e4c87a';g.font='700 14px system-ui,Arial';g.fillText(T('Score')+': '+g0.score+' ('+T(GRADE[g0.grade][0])+')',bx+10,46)}
-  g.fillStyle='#b7c2d8';g.font='13px system-ui,Arial';
-  const pos=posOf(p.name,p.role);g.fillText(clip(p.dept+(pos?' · '+pos:'')+'  ·  '+rangeLabel(A.from,A.to)+' '+A.y,W-2*pad),pad,72);
-  // summary line
-  const s=p.sum,parts=[T('Shifts checked')+' '+s.shifts];
-  if(!s.byShift)parts.push(T('Hours worked')+' '+hrs(s.workMin));else parts.push(T('Shifts worked')+' '+s.shiftsWorked);
-  if(s.otMin)parts.push(T('Overtime')+' '+dur(s.otMin));
-  parts.push(T('On time')+' '+s.ontime);if(s.late)parts.push(T('Late (times)')+' '+s.late);if(s.noshow)parts.push(T('No-show')+' '+s.noshow);if(s.missing)parts.push(T('Missing punch')+' '+s.missing);
-  g.fillStyle='#cdd6e8';g.font='12px system-ui,Arial';g.fillText(clip(parts.join('    ·    '),W-2*pad),pad,96);
-  // table header
-  let y=headH+statH;g.font='600 10px system-ui,Arial';g.fillStyle='#8f9cb4';
+  const clip=(v,w)=>{v=String(v==null?'':v);if(g.measureText(v).width<=w)return v;while(v.length&&g.measureText(v+'…').width>w)v=v.slice(0,-1);return v+'…'};
+  // orange header band
+  g.fillStyle='#e4602a';g.fillRect(0,0,W,bandH);
+  g.textAlign='left';g.fillStyle='#fff';g.font='700 24px system-ui,Arial';g.fillText(clip(p.name,W-320),pad,32);
+  const pos=posOf(p.name,p.role);g.font='13px system-ui,Arial';g.fillStyle='rgba(255,255,255,.9)';g.fillText(clip(p.dept+(pos?' · '+pos:'')+'  ·  '+rangeLabel(A.from,A.to)+' '+A.y,W-320),pad,56);
+  if(p.perf){const g0=p.perf,bw=150,bx=W-pad-bw;g.fillStyle='rgba(0,0,0,.22)';g.fillRect(bx,20,bw,40);g.textAlign='center';g.fillStyle='#fff';g.font='700 15px system-ui,Arial';g.fillText(T('Score')+': '+g0.score,bx+bw/2,34);g.font='11px system-ui,Arial';g.fillText(T(GRADE[g0.grade][0]),bx+bw/2,51)}
+  // stat tiles (left)
+  const tiles=[[T('Shifts checked'),String(s.shifts)],[T('Hours worked'),s.byShift?String(s.shiftsWorked):hrs(s.workMin)],[T('On time'),String(s.ontime)],[T('Late (times)'),String(s.late||0)],[T('No-show'),String(s.noshow||0)],[T('Overtime'),s.otMin?dur(s.otMin):'0']];
+  const tx0=pad,ty0=bandH+16,tgap=10,tcols=3,tw=(600-tx0-(tcols-1)*tgap)/tcols,th=72;
+  tiles.forEach((tl,i)=>{const cx=tx0+(i%tcols)*(tw+tgap),cy=ty0+Math.floor(i/tcols)*(th+tgap);
+    g.fillStyle='rgba(255,255,255,.05)';g.fillRect(cx,cy,tw,th);
+    g.textAlign='left';g.fillStyle='#f3f6ff';g.font='700 21px system-ui,Arial';g.fillText(clip(tl[1],tw-18),cx+12,cy+30);
+    g.fillStyle='#9aa6bd';g.font='11px system-ui,Arial';g.fillText(clip(tl[0],tw-18),cx+12,cy+54)});
+  // radar diagram (right) — same six attributes as the card
+  const ax=radarOf(p),n=ax.length,rcx=W-pad-142,rcy=bandH+midH/2-6,R=80;
+  const pt=(i,r)=>{const a=-Math.PI/2+i*2*Math.PI/n;return [rcx+r*Math.cos(a),rcy+r*Math.sin(a)]};
+  g.save();g.beginPath();ax.forEach((_,i)=>{const[x,y]=pt(i,R);i?g.lineTo(x,y):g.moveTo(x,y)});g.closePath();
+  const grd=g.createRadialGradient(rcx,rcy,0,rcx,rcy,R);grd.addColorStop(0,'#C81E3A');grd.addColorStop(.28,'#E0572A');grd.addColorStop(.5,'#E39A1E');grd.addColorStop(.72,'#8DB82F');grd.addColorStop(1,'#22B05A');
+  g.globalAlpha=.6;g.fillStyle=grd;g.fill();g.globalAlpha=1;g.clip();
+  g.strokeStyle='rgba(255,255,255,.18)';g.lineWidth=1;[.25,.5,.75].forEach(k=>{g.beginPath();ax.forEach((_,i)=>{const[x,y]=pt(i,R*k);i?g.lineTo(x,y):g.moveTo(x,y)});g.closePath();g.stroke()});
+  ax.forEach((_,i)=>{const[x,y]=pt(i,R);g.beginPath();g.moveTo(rcx,rcy);g.lineTo(x,y);g.stroke()});
+  g.restore();
+  g.beginPath();ax.forEach((a,i)=>{const[x,y]=pt(i,R*Math.max(.04,(a.v==null?0:a.v)/100));i?g.lineTo(x,y):g.moveTo(x,y)});g.closePath();
+  g.fillStyle='rgba(255,255,255,.22)';g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.stroke();
+  ax.forEach((a,i)=>{if(a.v==null)return;const[x,y]=pt(i,R*Math.max(.04,a.v/100));g.beginPath();g.arc(x,y,3,0,7);g.fillStyle='#fff';g.fill()});
+  ax.forEach((a,i)=>{const[x,y]=pt(i,R+15);g.textAlign=Math.abs(x-rcx)<6?'center':x<rcx?'right':'left';
+    g.fillStyle='#d6def0';g.font='600 10px system-ui,Arial';g.fillText(clip(T(a.k),96),x,y-4);
+    g.fillStyle='#8f9cb4';g.font='10px system-ui,Arial';g.fillText(a.v==null?'—':String(a.v),x,y+8)});
+  // day table
+  let y=bandH+midH;g.textAlign='left';g.font='600 10px system-ui,Arial';g.fillStyle='#8f9cb4';
   let x=pad;const xs=cols.map(c=>{const cx=x;x+=c.w;return cx});
   cols.forEach((c,i)=>{g.textAlign=c.n?'right':'left';g.fillText(clip(c.t,c.w-5),c.n?xs[i]+c.w-4:xs[i],y+thH/2)});
-  g.strokeStyle='rgba(228,200,116,.3)';g.beginPath();g.moveTo(pad,y+thH);g.lineTo(W-pad,y+thH);g.stroke();
-  y+=thH;
-  // rows
+  g.strokeStyle='rgba(228,200,116,.3)';g.beginPath();g.moveTo(pad,y+thH);g.lineTo(W-pad,y+thH);g.stroke();y+=thH;
   const x2=t=>t==null?'—':hm(t);
-  rows.forEach((o,ri)=>{const r=o.r;
-    if(ri%2)g.fillStyle='rgba(255,255,255,.035)',g.fillRect(pad-6,y,W-2*pad+12,rowH);
+  drows.forEach((o,ri)=>{const r=o.r;if(ri%2){g.fillStyle='rgba(255,255,255,.035)';g.fillRect(pad-6,y,W-2*pad+12,rowH)}
     const cell={d:dlab(r.d0),c:r.code||'',s:r.start?hm(r.start)+'–'+hm(r.end):'—',i:x2(inOf(r)),o:x2(outOf(r)),p:o.pun,r:o.lab,h:r.shiftDone?'1':(r.work?dur(r.work):(r.noHrs?'0':'')),l:r.late?dur(r.late):'',t:r.ot?dur(r.ot):'',q:r.pts==null?'':String(r.pts)};
-    cols.forEach((c,i)=>{const v=cell[c.k];g.font=(c.k==='d'?'600 12px':'12px')+' system-ui,Arial';
-      g.fillStyle=c.k==='r'?(COL[o.col]||'#cdd6e8'):(c.k==='p'?'#aeb9d0':'#dbe3f2');
-      g.textAlign=c.n?'right':'left';g.fillText(clip(v,c.w-6),c.n?xs[i]+c.w-4:xs[i],y+rowH/2)});
+    cols.forEach((c,i)=>{g.font=(c.k==='d'?'600 12px':'12px')+' system-ui,Arial';g.fillStyle=c.k==='r'?(COL[o.col]||'#cdd6e8'):(c.k==='p'?'#aeb9d0':'#dbe3f2');g.textAlign=c.n?'right':'left';g.fillText(clip(cell[c.k],c.w-6),c.n?xs[i]+c.w-4:xs[i],y+rowH/2)});
     y+=rowH});
   g.textAlign='left';g.fillStyle='#6b7688';g.font='11px system-ui,Arial';g.fillText('Balagan HRD Universe · '+rangeLabel(A.from,A.to)+' '+A.y,pad,H-14);
   cv.toBlob(b=>resolve(b),'image/png');
