@@ -3731,16 +3731,20 @@ function cardImageBlob(p){return new Promise(resolve=>{
 })}
 function waIsMob(){try{return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||((navigator.maxTouchPoints||0)>1&&matchMedia('(pointer:coarse)').matches)}catch(e){return false}}
 function waPreGen(p){try{if(!p||p.noSched)return;if(!canSetup())return;if(!waNum(p))return;clearTimeout(waPreGen.t);const _k=p.key,_m=S.month;waPreGen.t=setTimeout(function(){if(S.open!==_k||S.month!==_m)return;cardImageBlob(p).then(function(b){S.waCache={key:_k,month:_m,blob:b}}).catch(function(){})},250)}catch(e){}}
-async function waSendImg(p){const txt=waText(p);
+async function waSendImg(p){const txt=waText(p),n=waNum(p);
   const nm=(fileBase()+'_'+(String(p.name).replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'')||'card')+'.png');
   const mob=waIsMob();
-  let blob=(S.waCache&&S.waCache.key===p.key&&S.waCache.month===S.month&&S.waCache.blob)?S.waCache.blob:null;
-  if(!blob){try{blob=await cardImageBlob(p)}catch(e){blob=null}}
-  if(!blob){toast(T('Could not make the image.'));return}
+  const fresh=(S.waCache&&S.waCache.key===p.key&&S.waCache.month===S.month&&S.waCache.blob)?S.waCache.blob:null;
+  if(fresh){const file=new File([fresh],nm,{type:'image/png'});
+    let canF=false;try{canF=!!(mob&&navigator.canShare&&navigator.canShare({files:[file]}))}catch(e){}
+    if(canF){try{await navigator.share({files:[file],text:txt,title:p.name})}catch(e){if(e&&e.name==='AbortError'){}}return}
+    if(navigator.clipboard&&window.ClipboardItem){try{const wp=navigator.clipboard.write([new ClipboardItem({'image/png':fresh})]);if(wp&&wp.then)wp.then(function(){},function(){});if(n){try{window.open('https://wa.me/'+n+'?text='+encodeURIComponent(txt),'_blank')}catch(e){}}toast(T('Card image copied — open WhatsApp and paste it (Ctrl/Cmd+V).'));return}catch(e){}}
+  }
+  let blob;try{blob=await cardImageBlob(p)}catch(e){blob=null}if(!blob){toast(T('Could not make the image.'));return}
   S.waCache={key:p.key,month:S.month,blob:blob};
   const file=new File([blob],nm,{type:'image/png'});
-  let canF=false;try{canF=!!(mob&&navigator.canShare&&navigator.canShare({files:[file]}))}catch(e){}
-  if(canF){try{await navigator.share({files:[file],text:txt,title:p.name});return}catch(e){if(e&&e.name==='AbortError')return}}
+  let canF2=false;try{canF2=!!(mob&&navigator.canShare&&navigator.canShare({files:[file]}))}catch(e){}
+  if(canF2){try{await navigator.share({files:[file],text:txt,title:p.name});return}catch(e){if(e&&e.name==='AbortError')return}}
   try{if(navigator.clipboard&&window.ClipboardItem){await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);toast(T('Card image copied — open WhatsApp and paste it (Ctrl/Cmd+V).'));return}}catch(e){}
   await offer(nm,blob);toast(T('Picture saved. Attach it in the WhatsApp chat.'))}
 
