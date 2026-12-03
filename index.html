@@ -3729,14 +3729,24 @@ function cardImageBlob(p){return new Promise(resolve=>{
   g.textAlign='left';g.fillStyle='#6b7688';g.font='11px system-ui,Arial';g.fillText('Balagan HRD Universe · '+rangeLabel(A.from,A.to)+' '+A.y,pad,H-14);
   cv.toBlob(b=>resolve(b),'image/png');
 })}
+function waIsMob(){try{return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||((navigator.maxTouchPoints||0)>1&&matchMedia('(pointer:coarse)').matches)}catch(e){return false}}
+function waPreGen(p){try{if(!p||p.noSched)return;if(!canSetup())return;if(!waNum(p))return;clearTimeout(waPreGen.t);const _k=p.key,_m=S.month;waPreGen.t=setTimeout(function(){if(S.open!==_k||S.month!==_m)return;cardImageBlob(p).then(function(b){S.waCache={key:_k,month:_m,blob:b}}).catch(function(){})},250)}catch(e){}}
 async function waSendImg(p){const txt=waText(p),n=waNum(p);
-  let canF=false;try{const mob=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||((navigator.maxTouchPoints||0)>1&&matchMedia('(pointer:coarse)').matches);canF=!!(mob&&navigator.canShare&&navigator.canShare({files:[new File([new Uint8Array([137,80,78,71])],'x.png',{type:'image/png'})]}))}catch(e){}
-  let win=null;if(!canF&&n){try{win=window.open('https://wa.me/'+n+'?text='+encodeURIComponent(txt),'_blank')}catch(e){}}
-  let blob;try{blob=await cardImageBlob(p)}catch(e){blob=null}if(!blob){toast(T('Could not make the image.'));if(win){try{win.close()}catch(e){}}return}
-  const nm=(fileBase()+'_'+(String(p.name).replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'')||'card')+'.png'),file=new File([blob],nm,{type:'image/png'});
-  if(canF){try{await navigator.share({files:[file],text:txt,title:p.name});return}catch(e){if(e&&e.name==='AbortError')return}}
-  try{if(navigator.clipboard&&window.ClipboardItem){await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);toast(T('Image copied — open the chat and paste it (Ctrl/Cmd+V).'));return}}catch(e){}
-  await offer(nm,blob);toast(T('Picture saved. Attach it in the WhatsApp chat that opens.'))}
+  const nm=(fileBase()+'_'+(String(p.name).replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'')||'card')+'.png');
+  const mob=waIsMob();
+  const fresh=(S.waCache&&S.waCache.key===p.key&&S.waCache.month===S.month&&S.waCache.blob)?S.waCache.blob:null;
+  if(fresh){const file=new File([fresh],nm,{type:'image/png'});
+    let canF=false;try{canF=!!(mob&&navigator.canShare&&navigator.canShare({files:[file]}))}catch(e){}
+    if(canF){try{await navigator.share({files:[file],text:txt,title:p.name})}catch(e){if(e&&e.name==='AbortError'){}}return}
+    try{if(navigator.clipboard&&window.ClipboardItem){navigator.clipboard.write([new ClipboardItem({'image/png':fresh})]).then(function(){},function(){});if(n){try{window.open('https://wa.me/'+n+'?text='+encodeURIComponent(txt),'_blank')}catch(e){}}toast(T('Card image copied — paste it (Ctrl/Cmd+V) in the WhatsApp chat.'));return}}catch(e){}
+  }
+  let blob;try{blob=await cardImageBlob(p)}catch(e){blob=null}if(!blob){toast(T('Could not make the image.'));return}
+  S.waCache={key:p.key,month:S.month,blob:blob};
+  const file=new File([blob],nm,{type:'image/png'});
+  let canF2=false;try{canF2=!!(mob&&navigator.canShare&&navigator.canShare({files:[file]}))}catch(e){}
+  if(canF2){try{await navigator.share({files:[file],text:txt,title:p.name});return}catch(e){if(e&&e.name==='AbortError')return}}
+  try{if(navigator.clipboard&&window.ClipboardItem){await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);toast(T('Card image copied — open WhatsApp and paste it (Ctrl/Cmd+V).'));return}}catch(e){}
+  await offer(nm,blob);toast(T('Picture saved. Attach it in the WhatsApp chat.'))}
 
 
 function waModal(){const list=(A?A.people:[]).filter(p=>!p.noSched),withN=list.filter(p=>waNum(p)),without=list.filter(p=>!waNum(p)),sent=S.waSent||(S.waSent=new Set());
@@ -3810,7 +3820,7 @@ function renderDrawer(){
   }
   const raw=(p.P||[]).filter(x=>x.t>=A.m0+(A.from-2)*DAY&&x.t<A.m0+(A.to+2)*DAY);
   if(raw.length)h+=`<details class="pdet"${S.pdOpen?' open':''}><summary>${T('All {n} punches from the machine',{n:raw.length})}</summary>${punchDays(raw,p)}</details>`;
-  dr.setAttribute('style',dvar(p.dept));dr.innerHTML=h+'</div>';dr.hidden=false;sh.hidden=false;radarAnim();
+  dr.setAttribute('style',dvar(p.dept));dr.innerHTML=h+'</div>';dr.hidden=false;sh.hidden=false;radarAnim();waPreGen(p);
   {const cz=$('#cardset');if(cz){if(S.cardSet){
       cz.setAttribute('style',dvar(p.dept));cz.innerHTML=`<div class="cshead"><b>⚙ ${T('Settings')} · ${esc(p.name)}</b><button class="btn small" data-act="cardset" aria-label="${T('Close the settings')}">×</button></div>`+cs+(p.noSched?'':rowsEditor(p));cz.hidden=false;cz.querySelectorAll('input[data-mixed]').forEach(i=>i.indeterminate=true)}
     else{cz.hidden=true;cz.innerHTML='';cz.style.right='';cz.style.left='';cz.style.width=''}}}
