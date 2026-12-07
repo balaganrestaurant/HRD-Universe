@@ -971,6 +971,18 @@ table.hist .picname{color:var(--accent);font-weight:700}
 .msgx:hover{color:#fff;background:rgba(255,255,255,.08)}
 /* ---- Accounting menu: soft RPG look (scoped) ---- */
 .rpg{--rg:#e7c874;--rg2:#caa63f;--rpap:#efe6d1}
+:root[data-theme="light"] body.backdrop::before{background:color-mix(in srgb,var(--bg) 72%,transparent)}
+:root[data-theme="light"] body.backdrop .panel,:root[data-theme="light"] body.backdrop .kpi{background:var(--surface)!important}
+:root[data-theme="light"] .rpg .panel{background:#fbf4e6!important;color:#3a2f1a;border-color:#d8c49a}
+:root[data-theme="light"] .rpg .panel .hd h2{color:#8a5a12;text-shadow:none}
+:root[data-theme="light"] .rpg .sub,:root[data-theme="light"] .rpg .empty{color:#6b5d44}
+:root[data-theme="light"] .rpg table.acc tbody td{color:#3a2f1a}
+:root[data-theme="light"] .rpg table.acc tbody td b{color:#241a0c}
+:root[data-theme="light"] .rpg table.acc thead th{background:#3a2f1a!important;color:#f0e6d1}
+:root[data-theme="light"] body.backdrop .rpg table.acc tbody tr:nth-of-type(even):not(.tot) td{background:rgba(0,0,0,.045)}
+:root[data-theme="light"] body.backdrop .rpg table.acc tbody tr:not(.tot):hover td{background:rgba(184,106,31,.14)}
+:root[data-theme="light"] .rpg .btn{color:#241a0c}
+:root[data-theme="light"] .rpg .btn.primary{color:#241a0c}
 .rpg .panel{border:1px solid color-mix(in srgb,var(--rg) 46%,transparent);border-radius:18px;color:var(--rpap);background:radial-gradient(140% 90% at 50% -10%,rgba(231,200,116,.10),transparent 60%),linear-gradient(160deg,#322a20,#241d17);box-shadow:0 14px 36px rgba(0,0,0,.42),inset 0 0 0 1px rgba(231,200,116,.16),inset 0 0 52px rgba(0,0,0,.30)}
 .rpg .panel+.panel{margin-top:16px}
 .rpg .panel>.hd{border-bottom:1px solid rgba(231,200,116,.22)}
