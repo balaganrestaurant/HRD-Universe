@@ -2199,6 +2199,17 @@ function analyze(D){
   const people=[],linked=new Set(),coverage=[];
   for(const d of depts){let lo=null,hi=null;for(const p of (d.people||[]))for(const k in p.days){if(!String(p.days[k]).trim())continue;const n=+k;if(lo==null||n<lo)lo=n;if(hi==null||n>hi)hi=n}
     coverage.push({dept:d.name,n:(d.people||[]).length,lo,hi,gap:lo==null||lo>from||hi<to})}
+  /* staff who moved department during the period: split their scheduled days at the move date so each department counts only its own days (keeps the shift totals correct) */
+  {const mv=cfg0.deptMove||{};
+    for(const nk in mv){const o=mv[nk];if(!o||!o.to)continue;
+      const mine=entries.filter(e=>key(e.name)===nk);if(!mine.length)continue;
+      let cut=1;if(o.date){const a=String(o.date).split('-').map(Number);if(a[0]<y||(a[0]===y&&a[1]<m))cut=1;else if(a[0]>y||(a[0]===y&&a[1]>m))cut=dim+1;else cut=Math.max(1,Math.min(dim+1,a[2]||1))}
+      const origin=o.from||(mine.find(e=>e.dept!==o.to)||mine[0]).dept,nm=mine[0].name;let role='';
+      const merged={};for(const e of mine){if(e.role&&!role)role=e.role;for(const kk in e.days){const v=e.days[kk];if(v!=null&&String(v).trim()!==''&&(merged[kk]==null||String(merged[kk]).trim()===''))merged[kk]=v}}
+      for(let i=entries.length-1;i>=0;i--){const e=entries[i];if(key(e.name)===nk&&(e.dept===o.to||e.dept===origin))entries.splice(i,1)}
+      const pre={},post={};for(const kk in merged)(+kk<cut?pre:post)[kk]=merged[kk];
+      if(Object.keys(pre).length)entries.push({dept:origin,name:nm,role:role,days:pre});
+      if(Object.keys(post).length)entries.push({dept:o.to,name:nm,role:role,days:post})}}
   for(const e of entries){
     cfg=personCfg(cfg0,e.name);ctx.cfg=cfg;ctx.dept=e.dept;const lk=links.get(key(e.name)),lkn=lk.m?[lk.m].concat(lk.also||[]):[],P=lkn.length>1?[].concat(...lkn.map(n=>pm.get(n)||[])).sort((a,b)=>a.t-b.t):lk.m?(pm.get(lk.m)||[]):[];
     lkn.forEach(n=>linked.add(n));
@@ -3905,6 +3916,24 @@ function mpGo(i,dir){const n=document.querySelectorAll('#main .mpage').length;if
   document.addEventListener('wheel',e=>{const el=e.target&&e.target.closest?e.target:null;if(!el)return;const inPc=el.closest('#pcardwrap')&&S.pcard,inDr=false;/* employee card: no trackpad/wheel swipe to change person on PC */if(!inPc&&!inDr)return;
     if(Math.abs(e.deltaX)<Math.abs(e.deltaY)*1.5||scrollsX(el,e.deltaX))return;e.preventDefault();const now=Date.now();if(now-last>250)acc=0;last=now;if(now<cool)return;acc+=e.deltaX;
     if(Math.abs(acc)>110){const d=acc>0?1:-1;acc=0;cool=now+650;const c=inPc?$('#pcardwrap'):$('#drawer');if(inPc)stepPcard(d);else stepCard(d);if(c){c.classList.remove('slin-l','slin-r');void c.offsetWidth;c.classList.add(d>0?'slin-r':'slin-l')}}},{passive:false})}
+function moveCtl(p,doc){if(!S.canWrite||deptDocs().length<2)return '';
+  const cur=(S.cfg.deptMove||{})[key(p.name)]||null;
+  const chip=cur&&cur.to?`<span class="mvchip" style="display:inline-block;margin-left:6px;padding:1px 6px;border-radius:8px;background:rgba(68,114,196,.18);color:#4472C4;font-size:11px;font-weight:600;vertical-align:middle" title="${esc(T('Counts under {d} from {dt}',{d:cur.to,dt:cur.date||T('the start of the month')}))}">\u2192 ${esc(cur.to)}</span>`:'';
+  return `${chip} <button class="btn small" data-act="pmovo" data-pn="${esc(p.name)}" data-pd="${esc(doc.name)}" title="${esc(T('Move to another department'))}" style="padding:0 7px;margin-left:4px">\u21c4</button>`}
+function moveBox(){const pm=S.pmove;if(!pm)return '';const nk=key(pm.pn);
+  const others=deptDocs().map(d=>d.name).filter(d=>d!==pm.pd);
+  if(!others.length)return `<div class="banner">${T('There is no other department to move {n} to.',{n:esc(pm.pn)})} <button class="btn small" data-act="pmovx">${T('Close')}</button></div>`;
+  const cur=(S.cfg.deptMove||{})[nk]||null,defD=cur&&cur.to&&others.includes(cur.to)?cur.to:others[0];
+  const defDate=cur&&cur.date?cur.date:(A?isoDate(A.m0):isoDate(Date.now()));
+  return `<div class="banner" style="display:flex;flex-direction:column;gap:8px"><b>${T('Move {n} to another department',{n:esc(pm.pn)})}</b>
+    <div class="row" style="flex-wrap:wrap;align-items:center;gap:10px">
+    <span class="sub">${T('From')} <b>${esc(pm.pd)}</b></span>
+    <label class="sub">${T('To')} <select id="mvdept">${others.map(d=>`<option value="${esc(d)}"${d===defD?' selected':''}>${esc(d)}</option>`).join('')}</select></label>
+    <label class="sub">${T('From this date')} <input type="date" id="mvdate" value="${esc(defDate)}"></label>
+    <button class="btn primary" data-act="pmovgo" data-pn="${esc(pm.pn)}" data-pd="${esc(pm.pd)}">${T('Apply')}</button>
+    ${cur?`<button class="btn" data-act="pmovrm" data-pn="${esc(pm.pn)}">${T('Remove move')}</button>`:''}
+    <button class="btn" data-act="pmovx">${T('Cancel')}</button></div>
+    <div class="sub">${T('Days before this date stay under {f}; this day and after count under the new department, so each department\u2019s shift totals are correct.',{f:esc(pm.pd)})}</div></div>`}
 function viewSchedules0(){
   const docs=deptDocs(),ud=uDept(),shown=ud==='all'?docs:docs.filter(d=>d.name===ud);
   if(!S.sdept||!docs.some(d=>d.id===S.sdept))S.sdept=docs[0]?docs[0].id:null;if(shown.length===1)S.sdept=shown[0].id;
@@ -3917,6 +3946,7 @@ function viewSchedules0(){
       <span class="sub">${schedFileOK()?T('Google Sheets can’t be reached from this page: in Google Sheets choose File → Download → Microsoft Excel, then upload that file here or drag it onto this page.'):T('Changes made in Google Sheets come in through the box below.')}</span></div>
     `;
   h+=gsPanel();
+  if(S.pmove)h+=moveBox();
   if(S.photo)h+=`<div class="banner">${T('Reading the photo with Claude. This can take a minute or two.')} <button class="btn small" data-act="photostop">${T('Stop')}</button></div>`;
   if(S.imp){const its=S.imp.items,un=new Set(S.imp.unsure||[]),nOn=its.filter(x=>x.on!==false).length;
     h+=`<div class="banner">${S.imp.gs?`<b>${T('From Google Sheets: {n} cells to update in {k} departments.',{n:S.imp.n,k:its.length})}</b> ${T('Cells filled in Google Sheets replace the ones here; changed cells are highlighted. Nothing is removed unless you tick the box.')}<label class="chk" style="margin-top:6px"><input type="checkbox" data-chg="gsclear"${S.cfg.gsClear?' checked':''}${W()}> ${T('Also empty the cells that are empty in Google Sheets ({b} cells)',{b:S.imp.blanks})}</label>${S.imp.skipped&&S.imp.skipped.length?'<span class="sub">'+T('Tabs without a department name were skipped: {l}.',{l:esc(S.imp.skipped.join(', '))})+'</span>':''}`:S.imp.pred?`<b>${T('Predicted from the clock-in times: {n} days for {p} people.',{n:S.imp.n,p:S.imp.np})}</b> ${T('Each day that has a clock-in but no schedule gets the shift that starts closest to the clock-in. These are estimates, not what was planned, so lateness on them proves little: check them with the PIC, then press Fill the schedule. Only empty cells are filled.')}`:`<b>${its.length>1?T('This file has {n} department sheets.',{n:its.length}):T('Ready to import.')}</b> ${T('Check the department names and the cells, then press Import. Existing cells on the same dates are replaced; everything else stays.')}`}
@@ -3938,7 +3968,7 @@ function viewSchedules0(){
       <button class="btn primary small" data-act="fixedgo">${T('Fill the month')}</button><button class="btn small" data-act="panel" data-p="">${T('Cancel')}</button></div>`;
   const wide=shown.some(d=>(d.people||[]).some(p=>Object.values(p.days||{}).some(v=>String(v).length>8)));
   h+=`</div><div class="scroll" id="gridwrap"><table class="grid${wide?' wide':''}"><thead><tr><th class="nm">${T('Name')}</th>${Array.from({length:A.dim},(_,i)=>{const w=new Date(A.m0+i*DAY).getUTCDay();return `<th class="${w===0?'sun':''}${i+1===clkDay()?' selday':''}" data-act="pday" data-v="${i+1}" title="${esc(T('Show this day in the shift clock and the formation'))}">${i+1}<br>${DOWS[LANG][w]}</th>`}).join('')}</tr></thead><tbody>
-    ${shown.map(doc=>(shown.length>1?`<tr class="dgrp" style="${dvar(doc.name)}"><td class="nm"><span class="dchip" style="${dvar(doc.name)}">${esc(doc.name)}</span> <span class="sub">· ${(doc.people||[]).length}</span></td><td colspan="${A.dim}"></td></tr>`:'')+(doc.people||[]).map((p,pi)=>`<tr data-pn="${esc(p.name)}" data-pd="${esc(doc.name)}"><td class="nm"><b>${esc(p.name)}</b>${posBadge(posOf(p.name,p.role))}</td>${Array.from({length:A.dim},(_,i)=>{const v=(p.days||{})[i+1]||'',pc=parseCode(v,A.cfg);
+    ${shown.map(doc=>(shown.length>1?`<tr class="dgrp" style="${dvar(doc.name)}"><td class="nm"><span class="dchip" style="${dvar(doc.name)}">${esc(doc.name)}</span> <span class="sub">· ${(doc.people||[]).length}</span></td><td colspan="${A.dim}"></td></tr>`:'')+(doc.people||[]).map((p,pi)=>`<tr data-pn="${esc(p.name)}" data-pd="${esc(doc.name)}"><td class="nm"><b>${esc(p.name)}</b>${posBadge(posOf(p.name,p.role))}${moveCtl(p,doc)}</td>${Array.from({length:A.dim},(_,i)=>{const v=(p.days||{})[i+1]||'',pc=parseCode(v,A.cfg);
       const cid=`c-${doc.id}-${pi}-${i+1}`,al=`${esc(p.name)} ${i+1} ${MONS[LANG][A.m-1]}`;
       const hr=codeHours(v,A.cfg,doc.name);
       return `<td${i+1===clkDay()?' class="selday"':''}><div class="cell ro k-${codeKind(v,A.cfg)}${S.flash&&S.flash.includes(pi+'-'+(i+1))?' flash':''}" id="${cid}" aria-label="${al}${v?': '+esc(v):''}"${hr?` title="${hr}"`:''}>${esc(v)}</div></td>`}).join('')}</tr>`).join('')).join('')}
@@ -4513,7 +4543,7 @@ function viewSetup(){const raw=viewSetup0(),tmp=document.createElement('div');tm
   tabs.forEach(t=>{const m=SET_ICONS.find(([re])=>re.test(t.html));t.col=m?m[1]:'#7D8AA6';t.icon=m?m[2]:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>'});
   const cur=tabs.find(t=>t.id===S.setTab)||tabs[0];
   return `<div class="setwrap"><nav class="setnav" aria-label="${T('Setup')}">${tabs.map(t=>`<button type="button" data-act="settab" data-v="${t.id}" aria-current="${t===cur}"><i style="--ic:${t.col}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${t.icon}</svg></i><span>${esc(t.label)}</span></button>`).join('')}</nav>
-    <div class="setpane">${optCards(cur.html)}<div style="margin-top:16px;padding-top:10px;border-top:1px solid var(--line);text-align:center"><span class="sub">${T('Website version')}: </span><b style="font-size:16px">2026-12-08.5</b><div class="sub" style="margin-top:4px;font-size:11px">${T('If this number does not change after you refresh, your browser is still showing an old cached version.')}</div></div></div></div>`}
+    <div class="setpane">${optCards(cur.html)}<div style="margin-top:16px;padding-top:10px;border-top:1px solid var(--line);text-align:center"><span class="sub">${T('Website version')}: </span><b style="font-size:16px">2026-12-08.6</b><div class="sub" style="margin-top:4px;font-size:11px">${T('If this number does not change after you refresh, your browser is still showing an old cached version.')}</div></div></div></div>`}
 /* Setup: every option in its own field. A list of single options becomes one field each (a note under an option joins it);
    a small form with a button stays together as one field */
 function optCards(html){const d=document.createElement('div');d.innerHTML=html;
@@ -5573,6 +5603,10 @@ document.addEventListener('click',e=>{
   else if(a==='pastego'){const res=parseScheduleGrid(parseCSV($('#pastebox').value),S.month);if(res.error){toast(T(res.error));return}const cd=S.sched[S.sdept];if(!cd)return;S.imp={items:[impItem(res,cd.name)]};S.panel=null;render()}
   else if(a==='adddept'){const n=$('#newdept').value.trim();if(!n)return;const id=S.month+'_'+slug(n);if(S.sched[id]){S.sdept=id;render();return}
     S.sdept=id;save('schedule/'+id,{month:S.month,name:n,order:deptDocs().length,people:[]})}
+  else if(a==='pmovo'){S.pmove={pn:el.dataset.pn,pd:el.dataset.pd};render()}
+  else if(a==='pmovx'){S.pmove=null;render()}
+  else if(a==='pmovgo'){const pn=el.dataset.pn,pd=el.dataset.pd,se=$('#mvdept'),de=$('#mvdate'),to=se?se.value:'',date=de?de.value:'';if(!to||to===pd){toast(T('Pick a department different from {d}.',{d:pd}));return}const c=clone(S.cfg);c.deptMove=Object.assign({},c.deptMove);c.deptMove[key(pn)]={to:to,from:pd,date:date||''};S.pmove=null;save('config/main',c);toast(T('{n} now counts under {d}.',{n:pn,d:to}))}
+  else if(a==='pmovrm'){const c=clone(S.cfg);c.deptMove=Object.assign({},c.deptMove);delete c.deptMove[key(el.dataset.pn)];if(!Object.keys(c.deptMove).length)delete c.deptMove;S.pmove=null;save('config/main',c)}
   else if(a==='addperson'){const n=$('#newperson').value.trim(),doc=curDoc();if(!n||!doc)return;if(doc.people.some(p=>key(p.name)===key(n))){toast(T('{n} is already in this department.',{n}));return}
     doc.people.push({name:n,role:$('#newrole').value.trim(),days:{}});$('#newperson').value='';$('#newrole').value='';save('schedule/'+S.sdept,doc)}
   else if(a==='delperson'){const doc=curDoc(),pi=+el.dataset.pi;if(!doc)return;if(el.dataset.sure!=='1'){S.sure=S.sdept+pi;render();return}S.sure=null;doc.people.splice(pi,1);save('schedule/'+S.sdept,doc)}
