@@ -4298,6 +4298,7 @@ function viewReports(){
     <div class="bd"><div class="steps">
       <div><b>${T('PDF report')}</b><span class="sub">${T('Part 1 is the summary: the performance analysis, hours per person, what to ask each PIC, and every day. Part 2 is one page per person, with a contents page.')}</span><button class="btn primary" data-act="dlp"${S.dl?'':' disabled'}>${T('Download PDF')}</button></div>
       <div><b>${T('Excel workbook')}</b><span class="sub">${T('The same figures as sheets you can sort and filter: Summary, Performance, Day by day, To ask, and one sheet per person.')}</span><button class="btn primary" data-act="dlx"${S.dl?'':' disabled'}>${T('Download Excel')}</button></div>
+      ${(()=>{const dd=A.depts.filter(d=>A.people.some(p=>p.dept===d));return dd.length?`<div><b>${T('Department cards (PDF)')}</b><span class="sub">${T('One page per person \u2014 only the staff in the department you choose. No summary pages, just the cards.')}</span><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><select id="repdept">${dd.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('')}</select><button class="btn primary" data-act="dldept"${S.dl?'':' disabled'}>${T('Download cards')}</button></div></div>`:''})()}
     </div>${S.dl?'':`<p class="sub">${T('Downloads aren’t available in this view.')}</p>`}</div></section>`;
 }
 /* ---------- days off and leave: counted by kind (paid leave is never counted as hours worked) ---------- */
@@ -4543,7 +4544,7 @@ function viewSetup(){const raw=viewSetup0(),tmp=document.createElement('div');tm
   tabs.forEach(t=>{const m=SET_ICONS.find(([re])=>re.test(t.html));t.col=m?m[1]:'#7D8AA6';t.icon=m?m[2]:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>'});
   const cur=tabs.find(t=>t.id===S.setTab)||tabs[0];
   return `<div class="setwrap"><nav class="setnav" aria-label="${T('Setup')}">${tabs.map(t=>`<button type="button" data-act="settab" data-v="${t.id}" aria-current="${t===cur}"><i style="--ic:${t.col}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${t.icon}</svg></i><span>${esc(t.label)}</span></button>`).join('')}</nav>
-    <div class="setpane">${optCards(cur.html)}<div style="margin-top:16px;padding-top:10px;border-top:1px solid var(--line);text-align:center"><span class="sub">${T('Website version')}: </span><b style="font-size:16px">2026-12-08.6</b><div class="sub" style="margin-top:4px;font-size:11px">${T('If this number does not change after you refresh, your browser is still showing an old cached version.')}</div></div></div></div>`}
+    <div class="setpane">${optCards(cur.html)}<div style="margin-top:16px;padding-top:10px;border-top:1px solid var(--line);text-align:center"><span class="sub">${T('Website version')}: </span><b style="font-size:16px">2026-12-08.7</b><div class="sub" style="margin-top:4px;font-size:11px">${T('If this number does not change after you refresh, your browser is still showing an old cached version.')}</div></div></div></div>`}
 /* Setup: every option in its own field. A list of single options becomes one field each (a note under an option joins it);
    a small form with a button stays together as one field */
 function optCards(html){const d=document.createElement('div');d.innerHTML=html;
@@ -4984,10 +4985,10 @@ function downloadSchedulePDF(){
   for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont(font,'normal');doc.setFontSize(7);doc.setTextColor(130);doc.text(tx('Balagan · '+T('Schedule')+' · '+monthLabel(S.month)),8,H-5);doc.text(tx(T('Page {n} of {t}',{n:i,t:n})),W-8,H-5,{align:'right'})}
   return offer('Balagan_schedule_'+S.month+'.pdf',new Blob([doc.output('arraybuffer')]));
 }
-function downloadPDF(only,asBlob){
+function downloadPDF(only,asBlob,dept){
   const J=window.jspdf&&window.jspdf.jsPDF;
   if(!J){toast(T('The PDF writer didn’t load. Reload the page and try again.'));return}
-  const doc=new J({orientation:only?'portrait':'landscape',unit:'mm',format:'a4'}),k=A.kpi;
+  const doc=new J({orientation:(only||dept)?'portrait':'landscape',unit:'mm',format:'a4'}),k=A.kpi;
   if(typeof doc.autoTable!=='function'){toast(T('The PDF writer didn’t load. Reload the page and try again.'));return}
   /* a font with Latin and Cyrillic, so the PDF reads the same in all three languages */
   let font='helvetica';
@@ -5000,8 +5001,8 @@ function downloadPDF(only,asBlob){
   /* colour the department cell of a summary table: a tinted block with the department's own colour */
   const deptCell=col=>c=>{if(c.section==='body'&&c.column.index===col){const d=A.depts.find(x=>tx(x)===c.cell.raw);if(d){c.cell.styles.textColor=dcol(d);c.cell.styles.fillColor=tint(dcol(d),.13);c.cell.styles.fontStyle='bold'}}};
   const TONE={red:[179,55,43],amber:[154,91,18],green:[43,122,75],purple:[107,63,160],blue:[31,78,150],grey:[110,118,133]};
-  const order=only?[only]:personOrder(),grpOf=p=>p.noSched?'\u2014':p.dept,pgs={},sect=[],pos={},rowKey=[];let sumEnd=0,cFirst=0;
-  if(!only){
+  const order=only?[only]:dept?personOrder().filter(p=>p.dept===dept):personOrder(),grpOf=p=>p.noSched?'\u2014':p.dept,pgs={},sect=[],pos={},rowKey=[];let sumEnd=0,cFirst=0;
+  if(!only&&!dept){
     const d=exportData();
     doc.setFont(font,'bold');doc.setFontSize(16);doc.setTextColor(26,58,107);doc.text(tx(T('Balagan attendance check')),12,15);
     doc.setFont(font,'normal');doc.setFontSize(9.5);doc.setTextColor(80);
@@ -5060,7 +5061,7 @@ function downloadPDF(only,asBlob){
   }
   /* a page per person */
   (only?[only]:order).forEach((p,i)=>{
-    if(!only||i)doc.addPage('a4','portrait');
+    if((!only&&!dept)||i)doc.addPage('a4','portrait');
     const pg0=doc.internal.getNumberOfPages();
     const r=personReport(p),dc=dcol(p.dept),W=doc.internal.pageSize.getWidth();
     /* header band in the department's colour */
@@ -5090,7 +5091,7 @@ function downloadPDF(only,asBlob){
     if(!only)for(let q=pg0;q<=pgs[p.key][1];q++)sect[q]=T('Detail per person')+' · '+(p.noSched?'':p.dept+' · ')+p.name;
   });
   const n=doc.internal.getNumberOfPages();
-  if(!only){
+  if(!only&&!dept){
     /* now the pages exist: write each page number into the contents, and make the whole row a link */
     rowKey.forEach((k,i)=>{const c=pos[i];if(!c)return;const a=k.p?pgs[k.p.key]:[pgs[k.grp[0].key][0],pgs[k.grp[k.grp.length-1].key][1]];
       doc.setPage(c.pg);doc.setFont(font,'bold');doc.setFontSize(8.5);if(k.p)doc.setTextColor(26,58,107);else doc.setTextColor(255,255,255);
@@ -5105,7 +5106,7 @@ function downloadPDF(only,asBlob){
   }
   for(let i=1;i<=n;i++){doc.setPage(i);const w=doc.internal.pageSize.getWidth(),hgt=doc.internal.pageSize.getHeight();doc.setFont(font,'normal');doc.setFontSize(7);doc.setTextColor(130);
     doc.text(tx('Balagan · '+rangeLabel(A.from,A.to)+' '+A.y+(sect[i]?'   ·   '+sect[i]:'')),12,hgt-6);doc.text(tx(T('Page {n} of {t}',{n:i,t:n})),w-12,hgt-6,{align:'right'})}
-  const one=only?'_'+(String(only.name).replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'')||'person'):'';
+  const _slug=s=>String(s).replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'');const one=only?'_'+(_slug(only.name)||'person'):dept?'_'+(_slug(dept)||'dept'):'';
   const _fn=fileBase()+one+'.pdf',_blob=new Blob([doc.output('arraybuffer')],{type:'application/pdf'});
   if(asBlob)return {name:_fn,blob:_blob};
   return offer(_fn,_blob);
@@ -5589,6 +5590,7 @@ document.addEventListener('click',e=>{
   else if(a==='dlsx')downloadScheduleExcel();
   else if(a==='dlsp')downloadSchedulePDF();
   else if(a==='dlp')downloadPDF();
+  else if(a==='dldept'){const se=$('#repdept'),d=se?se.value:'';if(!d){toast(T('Pick a department.'));return}if(!A.people.some(p=>p.dept===d)){toast(T('No staff with cards in {d}.',{d:d}));return}downloadPDF(null,false,d)}
   else if(a==='dlperson'){const dp=A.people.find(x=>x.key===S.open);if(dp)downloadPDF(dp)}
   else if(a==='exedit'){S.exEdit=el.dataset.k;S.exWhere=el.dataset.w;render();const i=$('#exnote-'+S.exWhere);if(i)i.focus()}
   else if(a==='excancel'){S.exEdit=null;render()}
