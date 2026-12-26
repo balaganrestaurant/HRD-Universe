@@ -1028,6 +1028,12 @@ table.acc td:first-child{line-height:1.15}table.acc td:first-child .posb{margin-
 @media (max-width:560px){.rissues thead{display:none}.rissues tr{display:flex;flex-wrap:wrap;gap:6px 8px;padding:9px 10px;border-bottom:1px solid var(--line)}.rissues tr:last-child{border-bottom:0}
   .rissues td{border:0;padding:0;background:none!important}.rissues td:nth-child(2){flex-basis:100%}.rissues .exb{justify-self:start}}
 .rtable tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--dc,var(--muted)) 6%,var(--surface))}
+/* the day-by-day table of a card: the date column (and its heading) stays at the left while the table is scrolled sideways */
+#drawer .rtable.daytbl tbody td.d{position:sticky;left:0;z-index:2;white-space:nowrap;background-color:var(--surface);box-shadow:inset -1px 0 0 var(--line),6px 0 8px -6px rgba(0,0,0,.45)}
+#drawer .rtable.daytbl tbody tr:nth-child(even) td.d{background-color:color-mix(in srgb,var(--dc,var(--muted)) 6%,var(--surface))}
+#drawer .rtable.daytbl tbody tr.editing td.d{background-color:color-mix(in srgb,var(--accent) 16%,var(--surface))}
+#drawer .rtable.daytbl thead th:first-child{left:0;z-index:5}
+#drawer .rtwrap:has(>.daytbl)>.rthead thead th:first-child{position:sticky;left:0;z-index:5;box-shadow:inset -1px 0 0 rgba(255,255,255,.25),6px 0 8px -6px rgba(0,0,0,.45)}
 #drawer h2{font-family:var(--display);font-size:22px}
 .flags{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}
 .flags li{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:baseline}
@@ -4546,7 +4552,7 @@ function viewSetup(){const raw=viewSetup0(),tmp=document.createElement('div');tm
   tabs.forEach(t=>{const m=SET_ICONS.find(([re])=>re.test(t.html));t.col=m?m[1]:'#7D8AA6';t.icon=m?m[2]:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>'});
   const cur=tabs.find(t=>t.id===S.setTab)||tabs[0];
   return `<div class="setwrap"><nav class="setnav" aria-label="${T('Setup')}">${tabs.map(t=>`<button type="button" data-act="settab" data-v="${t.id}" aria-current="${t===cur}"><i style="--ic:${t.col}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${t.icon}</svg></i><span>${esc(t.label)}</span></button>`).join('')}</nav>
-    <div class="setpane">${optCards(cur.html)}<div style="margin-top:16px;padding-top:10px;border-top:1px solid var(--line);text-align:center"><span class="sub">${T('Website version')}: </span><b style="font-size:16px">2026-12-08.9</b><div class="sub" style="margin-top:4px;font-size:11px">${T('If this number does not change after you refresh, your browser is still showing an old cached version.')}</div></div></div></div>`}
+    <div class="setpane">${optCards(cur.html)}<div style="margin-top:16px;padding-top:10px;border-top:1px solid var(--line);text-align:center"><span class="sub">${T('Website version')}: </span><b style="font-size:16px">2026-12-26.1</b><div class="sub" style="margin-top:4px;font-size:11px">${T('If this number does not change after you refresh, your browser is still showing an old cached version.')}</div></div></div></div>`}
 /* Setup: every option in its own field. A list of single options becomes one field each (a note under an option joins it);
    a small form with a button stays together as one field */
 function optCards(html){const d=document.createElement('div');d.innerHTML=html;
